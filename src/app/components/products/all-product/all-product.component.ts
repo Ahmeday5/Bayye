@@ -4,13 +4,15 @@ import { ApiService } from '../../../services/api.service';
 import { Router, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { PaginationComponent } from '../../../layout/pagination/pagination.component';
-import { firstValueFrom } from 'rxjs';
 import {
   allCategories,
   allProducts,
   categoryData,
   productResponse,
+  UpdateProductSubCategoryResponse,
 } from '../../../types/allproducts.type';
+
+declare const bootstrap: any;
 
 @Component({
   selector: 'app-all-product',
@@ -33,8 +35,14 @@ export class AllProductComponent implements OnInit {
   totalItems: number = 0;
   productName: string = '';
   category: string = '';
+  subCategory: string = '';
   private searchTimeout: any;
-  private timeoutId: any;
+
+  // ------- SubCategory edit modal state -------
+  editingProduct: allProducts | null = null;
+  editSubCategoryValue: string = '';
+  isSavingSubCategory: boolean = false;
+  subCategoryModalError: string | null = null;
 
   constructor(
     private apiService: ApiService,
@@ -47,7 +55,8 @@ export class AllProductComponent implements OnInit {
       this.currentPage,
       this.itemsPerPage,
       this.productName,
-      this.category
+      this.category,
+      this.subCategory
     );
     this.fetchAllCategories();
   }
@@ -62,29 +71,32 @@ export class AllProductComponent implements OnInit {
     page: number,
     pageSize: number,
     productName: string,
-    category: string
+    category: string,
+    subCategory: string
   ) {
     this.loading = true;
     this.noproductMessage = null;
     this.apiService
-      .getAllProducts(page, pageSize, productName, category)
+      .getAllProducts(page, pageSize, productName, category, subCategory)
       .subscribe({
         next: (response: productResponse) => {
-          console.log('API Response product :', response); // للتحقق من البيانات
+          console.log('API Response product :', response);
           this.Products = response.data?.items || [];
           this.totalItems = response.data?.totalItems || 0;
           this.totalPages =
             response.data?.totalPages || Math.ceil(this.totalItems / pageSize);
           this.currentPage = response.data?.page || page;
           this.itemsPerPage = response.data?.pageSize || pageSize;
-          console.log('Extracted Products:', this.Products);
           if (this.Products.length === 0) {
-            this.noproductMessage = productName
-              ? `لا يوجد منتجات يطابقون البحث "${productName}"`
-              : 'لا يوجد منتجات متاحة';
-            this.noproductMessage = category
-              ? `لا يوجد منتجات يطابقون البحث "${category}"`
-              : 'لا يوجد منتجات متاحة';
+            if (productName) {
+              this.noproductMessage = `لا يوجد منتجات تطابق البحث "${productName}"`;
+            } else if (category) {
+              this.noproductMessage = `لا يوجد منتجات تطابق الفئة "${category}"`;
+            } else if (subCategory) {
+              this.noproductMessage = `لا يوجد منتجات تطابق الفئة الفرعية "${subCategory}"`;
+            } else {
+              this.noproductMessage = 'لا يوجد منتجات متاحة';
+            }
           }
           this.loading = false;
           this.cdr.detectChanges();
@@ -95,7 +107,7 @@ export class AllProductComponent implements OnInit {
           this.noproductMessage = error.message || 'حدث خطأ في جلب المنتجات ';
           this.totalItems = 0;
           this.totalPages = 0;
-          this.pages = []; // مسح الصفحات
+          this.pages = [];
           this.loading = false;
           this.cdr.detectChanges();
         },
@@ -107,9 +119,7 @@ export class AllProductComponent implements OnInit {
     this.noproductMessage = null;
     this.apiService.getAllCategories().subscribe({
       next: (response: categoryData) => {
-        console.log('API Response Categories :', response); // للتحقق من البيانات
         this.Categories = response.data || [];
-        console.log('الكاتجوري', this.Categories);
         this.loading = false;
         this.cdr.detectChanges();
       },
@@ -123,7 +133,7 @@ export class AllProductComponent implements OnInit {
     });
   }
 
-  // دالة لمعالجة إدخال البحث (بحث فوري مع debounce)
+  // البحث بالاسم
   onSearchInputproductName(event: Event): void {
     const input = event.target as HTMLInputElement;
     const value = input.value.trim();
@@ -136,7 +146,8 @@ export class AllProductComponent implements OnInit {
         this.currentPage,
         this.itemsPerPage,
         this.productName,
-        this.category
+        this.category,
+        this.subCategory
       );
     }, 300);
   }
@@ -153,12 +164,31 @@ export class AllProductComponent implements OnInit {
         this.currentPage,
         this.itemsPerPage,
         this.productName,
-        this.category
+        this.category,
+        this.subCategory
       );
     }, 300);
   }
 
-  // دالة لتغيير الصفحة (مع التحقق من الـ Type)
+  onSearchInputSubCategory(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const value = input.value.trim();
+
+    clearTimeout(this.searchTimeout);
+    this.searchTimeout = setTimeout(() => {
+      this.subCategory = value;
+      this.currentPage = 1;
+      this.fetchAllProducts(
+        this.currentPage,
+        this.itemsPerPage,
+        this.productName,
+        this.category,
+        this.subCategory
+      );
+    }, 300);
+  }
+
+  // تغيير الصفحة
   onPageChange(page: number | undefined): void {
     if (typeof page === 'number' && page >= 1 && page <= this.totalPages) {
       this.currentPage = page;
@@ -166,7 +196,8 @@ export class AllProductComponent implements OnInit {
         this.currentPage,
         this.itemsPerPage,
         this.productName,
-        this.category
+        this.category,
+        this.subCategory
       );
     }
   }
@@ -175,7 +206,7 @@ export class AllProductComponent implements OnInit {
     if (confirm('هل أنت متأكد من حذف هذه المنتج')) {
       this.loading = true;
       this.apiService.deleteProduct(id).subscribe({
-        next: (response) => {
+        next: () => {
           this.productMessage = 'تم حذف المنتج بنجاح';
           setTimeout(() => {
             this.productMessage = null;
@@ -183,7 +214,8 @@ export class AllProductComponent implements OnInit {
               this.currentPage,
               this.itemsPerPage,
               this.productName,
-              this.category
+              this.category,
+              this.subCategory
             );
           }, 2000);
           this.loading = false;
@@ -200,5 +232,78 @@ export class AllProductComponent implements OnInit {
         },
       });
     }
+  }
+
+  // ------- SubCategory edit modal -------
+
+  openSubCategoryModal(product: allProducts): void {
+    this.editingProduct = product;
+    this.editSubCategoryValue = product.subCategory ?? '';
+    this.subCategoryModalError = null;
+    this.cdr.detectChanges();
+
+    const modalEl = document.getElementById('subCategoryModal');
+    if (modalEl && typeof bootstrap !== 'undefined') {
+      const modal =
+        bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
+      modal.show();
+    }
+  }
+
+  closeSubCategoryModal(): void {
+    const modalEl = document.getElementById('subCategoryModal');
+    if (modalEl && typeof bootstrap !== 'undefined') {
+      const modal = bootstrap.Modal.getInstance(modalEl);
+      if (modal) modal.hide();
+    }
+    this.editingProduct = null;
+    this.editSubCategoryValue = '';
+    this.subCategoryModalError = null;
+    this.isSavingSubCategory = false;
+    this.cdr.detectChanges();
+  }
+
+  saveSubCategory(): void {
+    if (!this.editingProduct) return;
+
+    const value = (this.editSubCategoryValue || '').trim();
+    if (!value) {
+      this.subCategoryModalError = 'يرجى إدخال الفئة الفرعية';
+      this.cdr.detectChanges();
+      return;
+    }
+
+    this.isSavingSubCategory = true;
+    this.subCategoryModalError = null;
+    const productId = this.editingProduct.id;
+
+    this.apiService.updateProductSubCategory(productId, value).subscribe({
+      next: (response: UpdateProductSubCategoryResponse) => {
+        if (response.success) {
+          const updated = this.Products.find((p) => p.id === productId);
+          if (updated) {
+            updated.subCategory = response.data?.subCategory ?? value;
+          }
+          this.productMessage = 'تم تحديث الفئة الفرعية بنجاح';
+          this.isSavingSubCategory = false;
+          this.closeSubCategoryModal();
+          setTimeout(() => {
+            this.productMessage = null;
+            this.cdr.detectChanges();
+          }, 2000);
+        } else {
+          this.subCategoryModalError =
+            response.message || 'فشل تحديث الفئة الفرعية';
+          this.isSavingSubCategory = false;
+          this.cdr.detectChanges();
+        }
+      },
+      error: (error: UpdateProductSubCategoryResponse) => {
+        this.subCategoryModalError =
+          error?.message || 'فشل تحديث الفئة الفرعية';
+        this.isSavingSubCategory = false;
+        this.cdr.detectChanges();
+      },
+    });
   }
 }

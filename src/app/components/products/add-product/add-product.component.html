@@ -77,6 +77,13 @@
           <div class="invalid-feedback">يرجى إدخال فئة</div>
           <div class="valid-feedback">يبدو جيدًا!</div>
         </div>
+        <div class="col-md-6 form-section">
+          <label for="subCategory" class="form-label">الفئة الفرعية</label>
+          <input type="text" id="subCategory" class="form-control" placeholder="ادخل الفئة الفرعية"
+            name="subCategory" required [(ngModel)]="product.subCategory" #subCategory="ngModel" minlength="2" />
+          <div class="invalid-feedback">يرجى إدخال الفئة الفرعية (حد أدنى حرفين)</div>
+          <div class="valid-feedback">يبدو جيدًا!</div>
+        </div>
         <div class="col-12 d-flex justify-content-around mt-4">
           <button class="btn btn-save" type="submit">
             @if (isLoading) {

@@ -26,27 +26,31 @@
         </symbol>
       </svg>
 
-      <!-- قسم البحث: input للبحث بالاسم مع ngModel -->
-      <div class="row mb-3">
-        <div class="col-md-6">
+      <!-- قسم البحث -->
+      <div class="row mb-3 g-2">
+        <div class="col-md-4">
           <input type="text" id="productName" class="form-control" placeholder="اكتب اسم المنتج للبحث..."
             [(ngModel)]="productName" (input)="onSearchInputproductName($event)" name="productName" />
         </div>
-        <div class="col-md-6">
+        <div class="col-md-4">
           <select name="category" id="category" class="form-control" [(ngModel)]="category"
-            (input)="onSearchInputcategory($event)">
-            <option value="" selected disabled>اختر فئة</option>
-            @for (category of Categories; track category.name; let i = $index) {
+            (change)="onSearchInputcategory($event)">
+            <option value="">كل الفئات</option>
+            @for (category of Categories; track category.name; let i = $index) {
             <option value="{{category.name}}">{{category.name}}</option>
             }
           </select>
+        </div>
+        <div class="col-md-4">
+          <input type="text" id="subCategory" class="form-control" placeholder="ابحث بالفئة الفرعية..."
+            [(ngModel)]="subCategory" (input)="onSearchInputSubCategory($event)" name="subCategory" />
         </div>
       </div>
 
 
       <!---------------------tables-------------------->
       <div class="cardParent">
-        @if (productMessage) { <!-- لو عايز تستخدمها، خليها؛ غير الـ icon لـ success -->
+        @if (productMessage) {
         <div class="mt-3 alert w-100 alert-success d-flex align-items-center" role="alert">
           <svg class="bi flex-shrink-0 me-2 icons-alert" role="img" aria-label="Success:">
             <use xlink:href="#check-circle-fill" />
@@ -57,7 +61,6 @@
 
         @if (noproductMessage) {
         <div class="mt-3 alert w-100 alert-warning d-flex align-items-center" role="alert">
-          <!-- غيرت لـ warning عشان أفضل -->
           <svg class="bi flex-shrink-0 me-2 icons-alert" role="img" aria-label="Warning:">
             <use xlink:href="#info-fill" />
           </svg>
@@ -73,23 +76,37 @@
                   <th>#</th>
                   <th>اسم المنتج</th>
                   <th>الفئة</th>
+                  <th>الفئة الفرعية</th>
                   <th>الشركة</th>
                   <th>صورة المنتج</th>
+                  <th>تعديل الفئة الفرعية</th>
                   <th>حذف</th>
                 </tr>
               </thead>
               <tbody>
                 @if (Products.length > 0) {
-                @for (product of Products; track product.id; let i = $index) {
+                @for (product of Products; track product.id; let i = $index) {
                 <tr>
                   <td>{{ (currentPage - 1) * itemsPerPage + i + 1 }}</td>
                   <td>{{product.name}}</td>
                   <td>{{product.category}}</td>
+                  <td>
+                    @if (product.subCategory) {
+                    <span class="sub-cat-chip">{{ product.subCategory }}</span>
+                    } @else {
+                    <span class="sub-cat-empty">— غير محددة —</span>
+                    }
+                  </td>
                   <td>{{product.company}}</td>
                   <td>
-                    <!-- الصورة مع click للـ modal -->
                     <img src="{{ product.imageUrl }}" style="width: 60px; cursor: pointer;" alt=""
                       (click)="showImage(product.imageUrl)" data-bs-toggle="modal" data-bs-target="#imageModal">
+                  </td>
+                  <td>
+                    <button class="btn btn-edit" (click)="openSubCategoryModal(product)"
+                      title="تعديل الفئة الفرعية">
+                      <img src="/assets/img/dashboard/iconedit.png" alt="">
+                    </button>
                   </td>
                   <td>
                     <button class="btn btn-dele" (click)="deleteProducts(product.id)">
@@ -122,8 +139,90 @@
         </div>
       </div>
 
+      <!------------- Modal: تعديل الفئة الفرعية ------------->
+      <div class="modal fade sub-cat-modal" id="subCategoryModal" tabindex="-1"
+        aria-labelledby="subCategoryModalLabel" aria-hidden="true" data-bs-backdrop="static">
+        <div class="modal-dialog modal-dialog-centered">
+          <div class="modal-content sub-cat-modal__content">
+            <div class="modal-header sub-cat-modal__header">
+              <div class="sub-cat-modal__title-wrap">
+                <span class="sub-cat-modal__icon">
+                  <i class="fas fa-tags"></i>
+                </span>
+                <div>
+                  <h5 class="modal-title" id="subCategoryModalLabel">تعديل الفئة الفرعية</h5>
+                  <p class="sub-cat-modal__subtitle">قم بتحديد الفئة الفرعية للمنتج</p>
+                </div>
+              </div>
+              <button type="button" class="btn-close" aria-label="Close"
+                (click)="closeSubCategoryModal()"></button>
+            </div>
+
+            <div class="modal-body sub-cat-modal__body">
+              @if (editingProduct) {
+              <div class="sub-cat-product-card">
+                <img class="sub-cat-product-card__img" [src]="editingProduct.imageUrl" alt="">
+                <div class="sub-cat-product-card__meta">
+                  <div class="sub-cat-product-card__name">{{ editingProduct.name }}</div>
+                  <div class="sub-cat-product-card__row">
+                    <span class="sub-cat-product-card__label">الفئة:</span>
+                    <span>{{ editingProduct.category }}</span>
+                  </div>
+                  <div class="sub-cat-product-card__row">
+                    <span class="sub-cat-product-card__label">الشركة:</span>
+                    <span>{{ editingProduct.company }}</span>
+                  </div>
+                  <div class="sub-cat-product-card__row">
+                    <span class="sub-cat-product-card__label">الفئة الفرعية الحالية:</span>
+                    <span>
+                      @if (editingProduct.subCategory) {
+                      <span class="sub-cat-chip">{{ editingProduct.subCategory }}</span>
+                      } @else {
+                      <span class="sub-cat-empty">— غير محددة —</span>
+                      }
+                    </span>
+                  </div>
+                </div>
+              </div>
+              }
+
+              <div class="form-group sub-cat-field">
+                <label for="subCategoryInput" class="sub-cat-field__label">الفئة الفرعية الجديدة</label>
+                <input id="subCategoryInput" type="text" class="form-control sub-cat-field__input"
+                  placeholder="مثال: مكرونة مقصوصة" [(ngModel)]="editSubCategoryValue"
+                  [disabled]="isSavingSubCategory" name="editSubCategoryValue" maxlength="100" />
+                <small class="sub-cat-field__hint">يتم حفظ القيمة كما هي. تأكد من الإملاء قبل الحفظ.</small>
+              </div>
+
+              @if (subCategoryModalError) {
+              <div class="sub-cat-alert sub-cat-alert--error">
+                <i class="fas fa-exclamation-triangle"></i>
+                <span>{{ subCategoryModalError }}</span>
+              </div>
+              }
+            </div>
+
+            <div class="modal-footer sub-cat-modal__footer">
+              <button type="button" class="btn sub-cat-btn sub-cat-btn--ghost"
+                (click)="closeSubCategoryModal()" [disabled]="isSavingSubCategory">
+                إلغاء
+              </button>
+              <button type="button" class="btn sub-cat-btn sub-cat-btn--primary"
+                (click)="saveSubCategory()" [disabled]="isSavingSubCategory">
+                @if (isSavingSubCategory) {
+                <span class="spinner-border spinner-border-sm ms-2"></span>
+                جاري الحفظ...
+                } @else {
+                <i class="fas fa-check ms-2"></i>
+                حفظ التعديلات
+                }
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!---------------------Pagination-------------------->
-      <!-- استدعاء الكومبوننت الجديد -->
       <app-pagination [currentPage]="currentPage" [totalPages]="totalPages" [windowSize]="1"
         (pageChange)="onPageChange($event)">
       </app-pagination>

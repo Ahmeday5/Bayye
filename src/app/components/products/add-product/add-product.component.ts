@@ -40,11 +40,13 @@ export class AddProductComponent implements OnInit {
     category: string;
     company: string;
     imageUrl: string;
+    subCategory: string;
   } = {
     name: '',
     category: '',
     company: '',
     imageUrl: '',
+    subCategory: '',
   };
 
   constructor(
@@ -99,6 +101,7 @@ export class AddProductComponent implements OnInit {
       category: this.product.category,
       company: this.product.company,
       imageUrl: this.product.imageUrl,
+      subCategory: this.product.subCategory,
     };
 
     try {
@@ -118,6 +121,7 @@ export class AddProductComponent implements OnInit {
           category: '',
           company: '',
           imageUrl: '',
+          subCategory: '',
         };
         formElement.classList.remove('was-validated');
       } else {

@@ -40,6 +40,8 @@ import {
   allProducts,
   categoryData,
   productResponse,
+  UpdatedProductSubCategoryData,
+  UpdateProductSubCategoryResponse,
 } from '../types/allproducts.type';
 import {
   AddCodeRequest,
@@ -1399,6 +1401,7 @@ export class ApiService {
     category: string;
     company: string;
     imageUrl: string;
+    subCategory: string;
   }): Observable<AddProductResponse> {
     const token = localStorage.getItem('token');
     const headers = new HttpHeaders({
@@ -1439,6 +1442,7 @@ export class ApiService {
     pageSize?: number,
     productName?: string,
     category?: string,
+    subCategory?: string,
   ): Observable<productResponse> {
     const token = localStorage.getItem('token');
     let headers = new HttpHeaders();
@@ -1463,6 +1467,9 @@ export class ApiService {
     }
     if (category !== undefined && category.trim() !== '') {
       params.push(`category=${encodeURIComponent(category)}`);
+    }
+    if (subCategory !== undefined && subCategory.trim() !== '') {
+      params.push(`subCategory=${encodeURIComponent(subCategory)}`);
     }
 
     if (params.length > 0) {
@@ -1494,7 +1501,7 @@ export class ApiService {
           errorMessage = 'غير مصرح لك. يرجى تسجيل الدخول مرة أخرى.';
           // ممكن تضيف redirect للـ login هنا
         } else if (error.status === 404) {
-          errorMessage = 'الـ endpoint غير موجود.';
+          errorMessage = 'المنتج غير موجود';
         }
         return throwError(() => new Error(errorMessage));
       }),
@@ -1550,6 +1557,56 @@ export class ApiService {
         catchError((error) => {
           console.error(`خطأ في حذف المنتج ${id}:`, error);
           return throwError(() => new Error(`فشل حذف المنتج ${id}`));
+        }),
+      );
+  }
+
+  /*********Update Product SubCategory***********/
+
+  updateProductSubCategory(
+    id: number,
+    subCategory: string,
+  ): Observable<UpdateProductSubCategoryResponse> {
+    const token = localStorage.getItem('token');
+    const headers = new HttpHeaders({
+      'Content-Type': 'application/json',
+      Authorization: token ? `Bearer ${token}` : '',
+    });
+
+    const url = `${this.baseUrl}/api/Dashboard/updateProductSubCategory/${id}`;
+    const body = { subCategory };
+
+    return this.http
+      .patch<{
+        message: string;
+        data: UpdatedProductSubCategoryData;
+      }>(url, body, { headers })
+      .pipe(
+        map((response) => {
+          console.log('updateProductSubCategory Response:', response);
+          return {
+            success: response.message.toLowerCase().includes('successfully'),
+            message: response.message,
+            data: response.data,
+          } as UpdateProductSubCategoryResponse;
+        }),
+        catchError((error: HttpErrorResponse) => {
+          console.error('خطأ في تحديث الفئة الفرعية للمنتج:', error);
+          let errorMessage = 'حدث خطأ أثناء تحديث الفئة الفرعية';
+          if (error.error && typeof error.error === 'string') {
+            errorMessage = error.error;
+          } else if (error.error?.message) {
+            errorMessage = error.error.message;
+          } else if (error.status) {
+            errorMessage = `خطأ ${error.status}: ${error.statusText}`;
+          }
+          return throwError(
+            () =>
+              ({
+                success: false,
+                message: errorMessage,
+              }) as UpdateProductSubCategoryResponse,
+          );
         }),
       );
   }
