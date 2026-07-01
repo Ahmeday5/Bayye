@@ -1,70 +1,143 @@
-<div class="container mt-5 p-5">
-  <div class="row justify-content-center">
-    <div class="col-md-12">
-      <div class="text-center mb-4">
-        <img src="/assets/img/logo.png" class="wow bounceInLeft" alt="Order Gomla Logo" style="max-width: 150px;">
-      </div>
-    </div>
-    <div class="col-md-10">
-      <svg xmlns="http://www.w3.org/2000/svg" style="display: none">
-        <symbol id="check-circle-fill" fill="currentColor" viewBox="0 0 16 16">
-          <path
-            d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0zm-3.97-3.03a.75.75 0 0 0-1.08.022L7.477 9.417 5.384 7.323a.75.75 0 0 0-1.06 1.06L6.97 11.03a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 0 0-.01-1.05z" />
-        </symbol>
-        <symbol id="exclamation-triangle-fill" fill="currentColor" viewBox="0 0 16 16">
-          <path
-            d="M8.982 1.566a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767L8.982 1.566zM8 5c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995A.905.905 0 0 1 8 5zm.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2z" />
-        </symbol>
-      </svg>
-      @if (errorMessage) {
-      <div class="col-md-12">
-        <div class="row justify-content-center">
-          <div class="alert alert-danger d-flex align-items-center mt-4 w-75" role="alert">
-            <svg class="bi flex-shrink-0 me-2 ms-3" width="24" height="24" role="img" aria-label="Danger:">
+<div class="login-page" dir="rtl">
+  <svg xmlns="http://www.w3.org/2000/svg" style="display: none">
+    <symbol id="check-circle-fill" fill="currentColor" viewBox="0 0 16 16">
+      <path
+        d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0zm-3.97-3.03a.75.75 0 0 0-1.08.022L7.477 9.417 5.384 7.323a.75.75 0 0 0-1.06 1.06L6.97 11.03a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 0 0-.01-1.05z" />
+    </symbol>
+    <symbol id="exclamation-triangle-fill" fill="currentColor" viewBox="0 0 16 16">
+      <path
+        d="M8.982 1.566a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767L8.982 1.566zM8 5c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995A.905.905 0 0 1 8 5zm.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2z" />
+    </symbol>
+  </svg>
+
+  <div class="login-shell">
+
+    <!-- LEFT: Login Panel -->
+    <section class="login-panel">
+      <div class="login-panel-inner">
+        <div class="brand-block">
+          <img src="/assets/img/logo.png" class="brand-logo" alt="Order Gomla Logo">
+        </div>
+
+        <div class="login-card">
+          <div class="login-card-header">
+            <h1>تسجيل الدخول</h1>
+            <p class="subtitle">أدخل بياناتك للوصول إلى لوحة التحكم</p>
+          </div>
+
+          @if (errorMessage) {
+          <div class="alert alert-danger d-flex align-items-center" role="alert">
+            <svg class="bi flex-shrink-0 me-2 ms-2" width="20" height="20" role="img" aria-label="Danger:">
               <use xlink:href="#exclamation-triangle-fill" />
             </svg>
             <div>{{ errorMessage }}</div>
           </div>
+          }
+
+          <form #loginForm="ngForm" (ngSubmit)="onSubmit(loginForm)" novalidate>
+            <div class="form-group">
+              <label for="email" class="form-label">البريد الالكتروني</label>
+              <div class="input-wrapper">
+                <i class="fa-solid fa-envelope input-icon"></i>
+                <input type="email" placeholder="example@company.com" class="form-control" id="email" name="email"
+                  [(ngModel)]="email" required autocomplete="email">
+              </div>
+            </div>
+
+            <div class="form-group mt-3">
+              <label for="password" class="form-label">كلمة المرور</label>
+              <div class="input-wrapper">
+                <i class="fa-solid fa-lock input-icon"></i>
+                <input [type]="showPassword ? 'text' : 'password'" placeholder="••••••••" class="form-control"
+                  id="password" name="password" [(ngModel)]="password" required autocomplete="current-password">
+                <span class="password-toggle" (click)="togglePassword()" role="button" tabindex="0"
+                  [attr.aria-label]="showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'"
+                  (keydown.enter)="togglePassword()">
+                  <i class="fa-solid" [class.fa-eye-slash]="showPassword" [class.fa-eye]="!showPassword"></i>
+                </span>
+              </div>
+            </div>
+
+            <div class="remember-content d-flex align-items-center justify-content-between mt-3">
+              <div class="remember form-check">
+                <input class="form-check-input" type="checkbox" id="checkDefault" name="rememberMe"
+                  [(ngModel)]="rememberMe">
+                <label class="form-check-label" for="checkDefault">
+                  تذكرني
+                </label>
+              </div>
+              <div class="forgetpass">
+                <a href="#" class="forgot-link" role="button" data-bs-toggle="button">نسيت كلمة المرور؟</a>
+              </div>
+            </div>
+
+            <div class="submit mt-4">
+              <button type="submit" class="btn-submit" [disabled]="isLoading || loginForm.invalid">
+                <span *ngIf="isLoading" class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                <span>{{ isLoading ? 'جاري تسجيل الدخول...' : 'متابعة' }}</span>
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <p class="login-footnote">جميع الحقوق محفوظة &copy; Order Gomla</p>
+      </div>
+    </section>
+
+    <!-- RIGHT: System Information Panel -->
+    <aside class="info-panel">
+      <div class="info-panel-glow"></div>
+      <div class="info-panel-inner">
+        <div class="info-badge">
+          <i class="fa-solid fa-chart-line"></i>
+          <span>منصة إدارة الجملة B2B</span>
+        </div>
+
+        <h2 class="info-title">لوحة تحكم متكاملة لإدارة منظومة الموردين والمشترين</h2>
+        <p class="info-lead">
+          نظام واحد يربط الموردين بالمشترين، ويمنح فريق الإدارة تحكمًا كاملًا في الطلبيات
+          والمنتجات والمخزون والتوصيل والحسابات المالية من مكان واحد.
+        </p>
+
+        <ul class="feature-list">
+          <li class="feature-item">
+            <span class="feature-icon"><i class="fa-solid fa-cart-shopping"></i></span>
+            <div class="feature-text">
+              <h3>إدارة الطلبيات</h3>
+              <p>متابعة الطلبات والمرتجعات وتفاصيل كل عنصر لحظة بلحظة.</p>
+            </div>
+          </li>
+          <li class="feature-item">
+            <span class="feature-icon"><i class="fa-solid fa-box-open"></i></span>
+            <div class="feature-text">
+              <h3>المنتجات والمخزون</h3>
+              <p>إضافة وتعديل المنتجات وتنظيمها ضمن تصنيفات وفئات فرعية.</p>
+            </div>
+          </li>
+          <li class="feature-item">
+            <span class="feature-icon"><i class="fa-solid fa-truck-field"></i></span>
+            <div class="feature-text">
+              <h3>الموردون والمشترون</h3>
+              <p>ملفات الموردين وهامش الربح وحد الطلب الأدنى، ومتابعة المشترين ومحطات توصيل السائقين.</p>
+            </div>
+          </li>
+          <li class="feature-item">
+            <span class="feature-icon"><i class="fa-solid fa-chart-pie"></i></span>
+            <div class="feature-text">
+              <h3>كشوف الحسابات والتقارير</h3>
+              <p>رسوم بيانية تفاعلية للأداء، وكشوف حساب مفصّلة لأرصدة الموردين والمعاملات المالية.</p>
+            </div>
+          </li>
+        </ul>
+
+        <div class="info-panel-footer">
+          <div class="developer-credit">
+            <i class="fa-solid fa-code"></i>
+            <span>Developed by <strong>TheOneSystem</strong></span>
+          </div>
         </div>
       </div>
-      }
-      <div class="header pt-4">
-        <h1 class="text-center">تسجيل الدخول</h1>
-      </div>
-      <form class="mt-5" #loginForm="ngForm" (ngSubmit)="onSubmit(loginForm)">
-        <div class="form-group">
-          <input type="email" placeholder="البريد الالكتروني" class="form-control" id="email" name="email"
-            [(ngModel)]="email" required>
-        </div>
-        <div class="form-group mt-3">
-          <input [type]="showPassword ? 'text' : 'password'" placeholder="كلمة المرور" class="form-control"
-            id="password" name="password" [(ngModel)]="password" required>
-          <span class="password-toggle" (click)="togglePassword()">
-            <i class="fa-regular {{ showPassword ? 'fa-eye-slash' : 'fa-eye' }}" style="color: #4b4e9c;"></i>
-          </span>
-        </div>
-        <div class="remember-content row mt-2 justify-content-between">
-          <div class="col-3">
-            <div class="remember form-check">
-              <label class="form-check-label" for="checkDefault">
-                تذكرني
-              </label>
-              <input class="form-check-input" type="checkbox" id="checkDefault" name="rememberMe"
-                [(ngModel)]="rememberMe">
-            </div>
-          </div>
-          <div class="col-5 forgetpass">
-            <div class="d-flex forgetpassdiv">
-              <a href="#" class="btn" role="button" data-bs-toggle="button">نسيت كلمة المرور؟</a>
-            </div>
-          </div>
-        </div>
-        <div class="submit text-center mt-5">
-          <button type="submit" class="btn" [disabled]="isLoading || loginForm.invalid"><span *ngIf="isLoading"
-              class="spinner-border spinner-border-sm"></span>
-            متابعة</button>
-        </div>
-      </form>
-    </div>
+    </aside>
+
   </div>
 </div>

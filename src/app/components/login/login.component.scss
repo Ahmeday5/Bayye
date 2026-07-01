@@ -1,150 +1,545 @@
-.header h1 {
-  font-family: var(--font-arabic) !important;
-  font-weight: 700;
-  font-size: 22px;
-  line-height: 100%;
-  color: var(--main-color);
+// ==========================================================================
+// Login Page — Enterprise two-panel layout
+// ==========================================================================
+
+:host {
+  display: block;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slideInStart {
+  from { opacity: 0; transform: translateX(24px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes slideInEnd {
+  from { opacity: 0; transform: translateX(-24px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes softPulse {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 0.85; }
+}
+
+.login-page {
+  min-height: 100vh;
+  width: 100%;
+  background: var(--bg-main);
+  display: flex;
+  align-items: stretch;
+  animation: fadeIn 0.5s ease both;
+}
+
+.login-shell {
+  display: flex;
+  width: 100%;
+  min-height: 100vh;
+}
+
+// --------------------------------------------------------------------------
+// LEFT — Login panel
+// --------------------------------------------------------------------------
+
+.login-panel {
+  flex: 1 1 46%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 32px;
+  background: #ffffff;
   position: relative;
+  z-index: 1;
 }
 
-.header h1::before {
-  position: absolute;
-  content: "";
-  height: 3px;
-  background: var(--main-color);
-  color: var(--main-color);
-  width: 40%;
-  top: 13px;
-  left: 0;
+.login-panel-inner {
+  width: 100%;
+  max-width: 420px;
+  animation: slideUp 0.55s ease 0.05s both;
 }
 
-.header h1::after {
-  position: absolute;
-  content: "";
-  height: 3px;
-  background: var(--main-color);
-  color: var(--main-color);
-  width: 40%;
-  top: 13px;
-  right: 0;
+.brand-block {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 28px;
+}
+
+.brand-logo {
+  max-width: 120px;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 4px 10px rgba(1, 53, 93, 0.12));
+}
+
+.login-card {
+  background: #ffffff;
+  border: 1px solid #edeef1;
+  border-radius: 16px;
+  box-shadow: 0 2px 8px rgba(16, 24, 40, 0.04), 0 12px 32px rgba(16, 24, 40, 0.06);
+  padding: 36px 32px;
+}
+
+.login-card-header {
+  text-align: center;
+  margin-bottom: 28px;
+
+  h1 {
+    font-family: var(--font-arabic);
+    font-weight: 700;
+    font-size: 24px;
+    color: var(--main-color);
+    margin: 0 0 8px;
+  }
+
+  .subtitle {
+    font-family: var(--font-arabic);
+    font-size: 14px;
+    color: #6b7280;
+    margin: 0;
+  }
+}
+
+.alert {
+  font-family: var(--font-arabic);
+  font-size: 14px;
+  border-radius: 10px;
+  animation: slideUp 0.3s ease both;
+  margin-bottom: 20px;
+
+  svg {
+    width: 20px !important;
+    height: 20px !important;
+    margin: 0 !important;
+  }
 }
 
 .form-group {
+  animation: slideUp 0.5s ease both;
+}
+
+.form-label {
+  display: block;
+  font-family: var(--font-arabic);
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--main-color);
+  margin-bottom: 8px;
+}
+
+.input-wrapper {
   position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.input-icon {
+  position: absolute;
+  right: 16px;
+  color: #9aa1b1;
+  font-size: 15px;
+  pointer-events: none;
+  transition: color 0.2s ease;
 }
 
 .form-control {
-  padding: 15px !important;
-  border: 2px solid #d9d9d9 !important;
-  border-radius: 12px;
+  width: 100%;
+  padding: 13px 44px 13px 44px !important;
+  border: 1.5px solid #e2e4e9 !important;
+  border-radius: 10px;
+  font-family: var(--font-latin);
+  font-size: 15px;
+  color: #1f2430;
+  background: #fbfbfc;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
 }
 
 .form-control::placeholder {
+  color: #a7acb8;
+  font-family: var(--font-latin) !important;
+  font-weight: 400;
+  font-size: 14px;
+}
+
+.form-control:focus {
+  outline: none;
+  border-color: var(--main-color) !important;
+  background: #ffffff;
+  box-shadow: 0 0 0 4px rgba(1, 53, 93, 0.08);
+}
+
+.form-control:focus ~ .input-icon,
+.input-wrapper:focus-within .input-icon {
   color: var(--main-color);
-  font-family: var(--font-arabic) !important;
-  font-weight: 700;
-  font-size: 18px;
-  line-height: 100%;
 }
 
 .password-toggle {
   position: absolute;
-  top: 50%;
-  left: 4%;
-  transform: translateY(-50%);
+  left: 16px;
   cursor: pointer;
-  padding: 5px;
+  padding: 4px;
+  color: #9aa1b1;
+  display: flex;
+  align-items: center;
+  border-radius: 6px;
+  transition: color 0.2s ease, background 0.2s ease;
+}
+
+.password-toggle:hover {
+  color: var(--main-color);
+  background: rgba(1, 53, 93, 0.06);
+}
+
+.password-toggle:focus-visible {
+  outline: 2px solid var(--main-color);
+  outline-offset: 2px;
+}
+
+.remember-content {
+  animation: slideUp 0.55s ease both;
 }
 
 .remember {
   display: flex;
-  flex-direction: row-reverse;
-  justify-content: flex-end;
-  margin-right: 15px;
+  align-items: center;
+  gap: 8px;
 }
 
 .remember input {
-  margin-left: 5px !important;
+  margin: 0 !important;
+  cursor: pointer;
+  width: 16px;
+  height: 16px;
+}
+
+.remember input:focus-visible {
+  outline: 2px solid var(--main-color);
+  outline-offset: 2px;
 }
 
 .remember label {
   font-family: var(--font-latin);
-  font-weight: 700;
-  font-size: 15px;
-  color: var(--main-color);
+  font-weight: 500;
+  font-size: 14px;
+  color: #4b5163;
+  cursor: pointer;
+  margin: 0;
 }
 
-.forgetpass {
-  padding: 0px 15px;
-}
-
-.forgetpass .forgetpassdiv {
-  justify-content: flex-end;
-}
-
-.forgetpass a {
+.forgot-link {
   font-family: var(--font-latin);
-  font-weight: 700;
-  font-size: 15px;
+  font-weight: 600;
+  font-size: 14px;
   color: var(--main-color);
+  text-decoration: none;
+  transition: color 0.2s ease;
+  border-radius: 4px;
 }
 
-.submit button {
-  width: 28%;
-  height: 35px;
-  border-radius: 8px;
+.forgot-link:hover {
+  color: var(--third-color);
+  text-decoration: underline;
+}
+
+.forgot-link:focus-visible {
+  outline: 2px solid var(--main-color);
+  outline-offset: 2px;
+}
+
+.submit {
+  animation: slideUp 0.6s ease both;
+}
+
+.btn-submit {
+  width: 100%;
+  height: 48px;
+  border: none;
+  border-radius: 10px;
   background: var(--main-color);
   font-family: var(--font-arabic);
   font-weight: 600;
   font-size: 16px;
-  line-height: 100%;
   color: var(--second-color);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+  box-shadow: 0 4px 12px rgba(1, 53, 93, 0.18);
+}
+
+.btn-submit:hover:not(:disabled) {
+  background: #024b83;
+  box-shadow: 0 6px 18px rgba(1, 53, 93, 0.26);
+}
+
+.btn-submit:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.btn-submit:focus-visible {
+  outline: 2px solid var(--third-color);
+  outline-offset: 2px;
+}
+
+.btn-submit:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.login-footnote {
+  text-align: center;
+  font-family: var(--font-latin);
+  font-size: 12px;
+  color: #9aa1b1;
+  margin: 24px 0 0;
+  animation: fadeIn 0.8s ease 0.3s both;
+}
+
+// --------------------------------------------------------------------------
+// RIGHT — Info panel
+// --------------------------------------------------------------------------
+
+.info-panel {
+  flex: 1 1 54%;
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(155deg, var(--main-color) 0%, #012a49 55%, #011f37 100%);
+  display: flex;
+  align-items: center;
+  padding: 56px 64px;
+  color: #ffffff;
+}
+
+.info-panel-glow {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(600px circle at 85% 10%, rgba(249, 127, 0, 0.16), transparent 60%),
+    radial-gradient(500px circle at 10% 90%, rgba(255, 255, 255, 0.08), transparent 55%);
+  animation: softPulse 8s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.info-panel-inner {
+  position: relative;
+  z-index: 1;
+  max-width: 520px;
+  margin-inline-start: auto;
+  animation: slideInStart 0.6s ease 0.1s both;
+}
+
+[dir="rtl"] .info-panel-inner {
+  animation-name: slideInEnd;
+}
+
+.info-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  font-family: var(--font-arabic);
+  font-size: 13px;
+  font-weight: 600;
+  color: #ffd8a8;
+  margin-bottom: 24px;
+  backdrop-filter: blur(6px);
+}
+
+.info-title {
+  font-family: var(--font-arabic);
+  font-weight: 700;
+  font-size: 32px;
+  line-height: 1.35;
+  margin: 0 0 16px;
+  color: #ffffff;
+}
+
+.info-lead {
+  font-family: var(--font-arabic);
+  font-size: 15.5px;
+  line-height: 1.8;
+  color: rgba(255, 255, 255, 0.78);
+  margin: 0 0 36px;
+  max-width: 480px;
+}
+
+.feature-list {
+  list-style: none;
+  margin: 0 0 40px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.feature-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  opacity: 0;
+  animation: slideUp 0.5s ease forwards;
+  transition: background 0.25s ease, transform 0.25s ease, border-color 0.25s ease;
+}
+
+.feature-item:nth-child(1) { animation-delay: 0.25s; }
+.feature-item:nth-child(2) { animation-delay: 0.38s; }
+.feature-item:nth-child(3) { animation-delay: 0.51s; }
+.feature-item:nth-child(4) { animation-delay: 0.64s; }
+
+.feature-item:hover {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(255, 255, 255, 0.16);
+  transform: translateY(-2px);
+}
+
+.feature-icon {
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+  background: rgba(249, 127, 0, 0.16);
+  color: var(--third-color);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+}
+
+.feature-text {
+  h3 {
+    font-family: var(--font-arabic);
+    font-weight: 700;
+    font-size: 15.5px;
+    color: #ffffff;
+    margin: 0 0 4px;
+  }
+
+  p {
+    font-family: var(--font-arabic);
+    font-size: 13.5px;
+    line-height: 1.6;
+    color: rgba(255, 255, 255, 0.65);
+    margin: 0;
+  }
+}
+
+.info-panel-footer {
+  padding-top: 24px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  animation: fadeIn 1s ease 0.7s both;
+}
+
+.developer-credit {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-latin);
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.6);
+
+  i {
+    color: var(--third-color);
+  }
+
+  strong {
+    color: #ffffff;
+    font-weight: 700;
+  }
+}
+
+// --------------------------------------------------------------------------
+// Responsive
+// --------------------------------------------------------------------------
+
+@media (max-width: 1200px) {
+  .info-title {
+    font-size: 27px;
+  }
+
+  .info-panel {
+    padding: 48px;
+  }
 }
 
 @media (max-width: 992px) {
-  .submit button {
-    font-size: 14px;
-    width: 40%;
+  .login-shell {
+    flex-direction: column;
   }
 
-  .remember {
-    margin-left: -30px;
+  .info-panel {
+    order: 2;
+    padding: 48px 32px;
   }
 
-  .header h1::before {
-    width: 30%;
+  .info-panel-inner {
+    margin-inline-start: 0;
+    max-width: 100%;
   }
 
-  .header h1::after {
-    width: 30%;
-  }
-
-  .forgetpass .forgetpassdiv {
-    justify-content: center;
+  .login-panel {
+    order: 1;
+    padding: 40px 24px 32px;
   }
 }
 
 @media (max-width: 576px) {
-  .submit button {
-    font-size: 13px;
-    width: 40%;
+  .login-panel {
+    padding: 32px 16px 24px;
   }
 
-  .header h1::before {
-    width: 25%;
+  .login-card {
+    padding: 28px 20px;
+    border-radius: 14px;
   }
 
-  .header h1::after {
-    width: 25%;
+  .login-card-header h1 {
+    font-size: 21px;
+  }
+
+  .info-panel {
+    padding: 40px 20px;
+  }
+
+  .info-title {
+    font-size: 23px;
+  }
+
+  .info-lead {
+    font-size: 14px;
+  }
+
+  .feature-item {
+    padding: 12px;
+  }
+
+  .remember-content {
+    flex-wrap: wrap;
+    gap: 12px;
   }
 }
 
-@media (max-width: 400px) {
-  .header h1::before {
-    width: 20%;
-  }
-
-  .header h1::after {
-    width: 20%;
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }
