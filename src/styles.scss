@@ -1,3 +1,7 @@
+// Design system (tokens + UI kit) للواجهات الجديدة
+@use 'styles/tokens';
+@use 'styles/ui';
+
 :root {
   --main-color: #01355D;
   --second-color: #ffffff;

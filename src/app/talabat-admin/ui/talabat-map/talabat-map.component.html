@@ -1,0 +1,9 @@
+<div class="tmap" [style.height]="height()">
+  <div #mapEl class="tmap__canvas" role="region" aria-label="خريطة المواقع"></div>
+  @if (!hasPoints()) {
+    <div class="tmap__empty">
+      <i class="fa-solid fa-map-location-dot" aria-hidden="true"></i>
+      <span>{{ emptyText() }}</span>
+    </div>
+  }
+</div>

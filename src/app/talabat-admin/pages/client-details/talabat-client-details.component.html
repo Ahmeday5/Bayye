@@ -1,0 +1,255 @@
+<a routerLink="/admin/talabat/clients" class="ui-btn ui-btn--ghost ui-btn--sm back">
+  <i class="fa-solid fa-arrow-right" aria-hidden="true"></i> كل العملاء
+</a>
+
+@if (loading() && !details()) {
+  <div class="ui-card ui-card__body">
+    <div class="d-flex align-items-center gap-3">
+      <span class="ui-skeleton" style="width: 64px; height: 64px; border-radius: 50%"></span>
+      <div class="flex-grow-1">
+        <span class="ui-skeleton" style="width: 200px; height: 20px"></span>
+        <span class="ui-skeleton mt-2" style="width: 280px"></span>
+      </div>
+    </div>
+  </div>
+} @else if (error()) {
+  <div class="ui-card">
+    <app-state-view type="error" title="تعذّر تحميل العميل" [description]="error()" (retry)="load()"></app-state-view>
+  </div>
+} @else if (client()) {
+  @let c = client()!;
+  @let d = details()!;
+
+  <!-- ================= Profile ================= -->
+  <section class="ui-card profile" aria-labelledby="client-name">
+    <span class="avatar" aria-hidden="true">{{ initials(c.fullName) }}</span>
+    <div class="profile-info">
+      <div class="profile-title-row">
+        <h2 id="client-name" class="profile-name">{{ c.fullName }}</h2>
+        @if (c.isActive) {
+          <span class="ui-badge tone-success">نشط</span>
+        } @else {
+          <span class="ui-badge tone-danger">موقوف</span>
+        }
+      </div>
+      <div class="profile-meta">
+        <span>
+          <i class="fa-solid fa-phone" aria-hidden="true"></i>
+          <a class="ui-link ui-ltr" [href]="'tel:' + c.phoneNumber">{{ c.phoneNumber }}</a>
+          <button type="button" class="copy-btn" aria-label="نسخ رقم الموبايل" title="نسخ" (click)="copyPhone(c.phoneNumber)">
+            <i class="fa-regular fa-copy" aria-hidden="true"></i>
+          </button>
+        </span>
+        @if (c.email) {
+          <span><i class="fa-regular fa-envelope" aria-hidden="true"></i> <span class="ui-ltr">{{ c.email }}</span></span>
+        }
+        <span><i class="fa-regular fa-calendar" aria-hidden="true"></i> عميل منذ {{ c.createdAt | tDate: 'date' }}</span>
+        <span>
+          <i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i>
+          @if (d.lastLoginAt) {
+            آخر دخول <span [title]="d.lastLoginAt | tDate">{{ d.lastLoginAt | tDate: 'relative' }}</span>
+          } @else {
+            لم يسجل دخول بعد
+          }
+        </span>
+      </div>
+    </div>
+    <div class="profile-actions">
+      <button type="button" class="ui-btn ui-btn--primary" (click)="walletDialogOpen.set(true)">
+        <i class="fa-solid fa-wallet" aria-hidden="true"></i> شحن / خصم رصيد
+      </button>
+      @if (c.isActive) {
+        <button type="button" class="ui-btn ui-btn--danger-ghost" [disabled]="busy()" (click)="toggleActive()">
+          <i class="fa-solid fa-user-slash" aria-hidden="true"></i> إيقاف
+        </button>
+      } @else {
+        <button type="button" class="ui-btn ui-btn--success" [disabled]="busy()" (click)="toggleActive()">
+          <i class="fa-solid fa-user-check" aria-hidden="true"></i> تفعيل
+        </button>
+      }
+    </div>
+  </section>
+
+  @if (!c.isActive) {
+    <div class="suspended-banner" role="status">
+      <i class="fa-solid fa-ban" aria-hidden="true"></i>
+      هذا العميل موقوف — لا يستطيع تسجيل الدخول أو إنشاء طلبات جديدة.
+    </div>
+  }
+
+  <!-- ================= KPIs ================= -->
+  <div class="kpis">
+    <div class="ui-card kpi kpi--wallet">
+      <span class="kpi-label"><i class="fa-solid fa-wallet" aria-hidden="true"></i> رصيد المحفظة</span>
+      <span class="kpi-value"><span class="ui-ltr">{{ balance() | amount }}</span> <small>ج.م</small></span>
+    </div>
+    <div class="ui-card kpi">
+      <span class="kpi-label"><i class="fa-solid fa-receipt" aria-hidden="true"></i> عدد الطلبات</span>
+      <span class="kpi-value">{{ d.ordersCount | int }}</span>
+    </div>
+    <div class="ui-card kpi">
+      <span class="kpi-label"><i class="fa-solid fa-coins" aria-hidden="true"></i> إجمالي الإنفاق</span>
+      <span class="kpi-value"><span class="ui-ltr">{{ d.totalSpent | amount }}</span> <small>ج.م</small></span>
+    </div>
+    <div class="ui-card kpi">
+      <span class="kpi-label"><i class="fa-solid fa-chart-simple" aria-hidden="true"></i> متوسط قيمة الطلب</span>
+      <span class="kpi-value"><span class="ui-ltr">{{ avgOrder() | amount }}</span> <small>ج.م</small></span>
+    </div>
+  </div>
+
+  <div class="layout">
+    <div class="main">
+      <!-- ================= Wallet history ================= -->
+      <section class="ui-card" aria-labelledby="wallet-title">
+        <div class="ui-card__header">
+          <div>
+            <h3 id="wallet-title" class="ui-card__title">سجل المحفظة</h3>
+            <p class="ui-card__subtitle">كل عمليات الشحن والدفع والاسترداد</p>
+          </div>
+        </div>
+        <div class="ui-table-wrap">
+          @if (walletLoading() && wallet()) {
+            <div class="ui-progress" aria-hidden="true"></div>
+          }
+          @if (walletLoading() && !wallet()) {
+            <app-table-skeleton [rows]="4" [cols]="4"></app-table-skeleton>
+          } @else if (walletError() && !wallet()) {
+            <app-state-view type="error" [compact]="true" title="تعذّر تحميل السجل" [description]="walletError()"
+              (retry)="loadWallet()"></app-state-view>
+          } @else if (!wallet()?.transactions?.items?.length) {
+            <app-state-view [compact]="true" icon="fa-solid fa-wallet" title="لا توجد عمليات على المحفظة بعد"></app-state-view>
+          } @else {
+            <table class="ui-table">
+              <thead>
+                <tr>
+                  <th scope="col">العملية</th>
+                  <th scope="col">التاريخ</th>
+                  <th scope="col" class="is-num">المبلغ</th>
+                  <th scope="col" class="is-num">الرصيد بعدها</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (t of wallet()!.transactions.items; track t.id) {
+                  <tr>
+                    <td>
+                      <div class="tx">
+                        <span class="tx-icon" [class.is-pos]="t.amount > 0" [class.is-neg]="t.amount < 0">
+                          <i [class]="txMeta[t.type]?.icon || 'fa-solid fa-arrow-right-arrow-left'" aria-hidden="true"></i>
+                        </span>
+                        <div class="min-w-0">
+                          <div class="ui-strong">
+                            {{ txMeta[t.type]?.label || t.type }}
+                            @if (t.orderId) {
+                              · <a class="ui-link" [routerLink]="['/admin/talabat/orders', t.orderId]">طلب #{{ t.orderId }}</a>
+                            }
+                          </div>
+                          @if (t.note) {
+                            <div class="ui-entity__meta tx-note">{{ t.note }}</div>
+                          }
+                        </div>
+                      </div>
+                    </td>
+                    <td class="text-nowrap">{{ t.createdAt | tDate }}</td>
+                    <td class="is-num amount" [class.is-pos]="t.amount > 0" [class.is-neg]="t.amount < 0">
+                      <span class="ui-ltr">{{ t.amount > 0 ? '+' : '−' }}{{ (t.amount < 0 ? -t.amount : t.amount) | amount }}</span>
+                    </td>
+                    <td class="is-num">{{ t.balanceAfter | egp }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+        </div>
+        @if (wallet(); as w) {
+          @if (w.transactions.totalPages > 1) {
+            <app-pager [page]="w.transactions.page" [pageSize]="w.transactions.pageSize" [total]="w.transactions.totalItems"
+              [totalPages]="w.transactions.totalPages" (pageChange)="loadWallet($event)"></app-pager>
+          }
+        }
+      </section>
+
+      <!-- ================= Orders ================= -->
+      <section class="ui-card" aria-labelledby="orders-title">
+        <div class="ui-card__header">
+          <div>
+            <h3 id="orders-title" class="ui-card__title">أحدث الطلبات</h3>
+            <p class="ui-card__subtitle">من آخر 100 طلب على المنصة</p>
+          </div>
+        </div>
+        @if (ordersError()) {
+          <app-state-view type="error" [compact]="true" title="تعذّر تحميل الطلبات" [description]="ordersError()"
+            (retry)="loadOrders()"></app-state-view>
+        } @else if (orders() === null) {
+          <app-table-skeleton [rows]="3" [cols]="4"></app-table-skeleton>
+        } @else if (!orders()!.length) {
+          <app-state-view [compact]="true" icon="fa-solid fa-receipt" title="لا توجد طلبات حديثة"
+            [description]="d.ordersCount ? 'للعميل ' + d.ordersCount + ' طلب، لكن ليس ضمن آخر 100 طلب على المنصة.' : 'لم يطلب العميل أي طلب بعد.'"></app-state-view>
+        } @else {
+          <ul class="orders">
+            @for (o of orders(); track o.id) {
+              <li>
+                <a class="order-row" [routerLink]="['/admin/talabat/orders', o.id]">
+                  <span class="ui-strong ui-ltr">#{{ o.id }}</span>
+                  <span class="order-main">
+                    <span class="ui-entity__title">{{ o.storeName }}</span>
+                    <span class="ui-entity__meta">{{ o.createdAt | tDate: 'relative' }}</span>
+                  </span>
+                  <span class="ui-strong text-nowrap">{{ o.total | egp }}</span>
+                  <app-order-status-badge [status]="o.status"></app-order-status-badge>
+                </a>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    </div>
+
+    <!-- ================= Addresses ================= -->
+    <aside class="aside">
+      <section class="ui-card" aria-labelledby="addr-title">
+        <div class="ui-card__header">
+          <h3 id="addr-title" class="ui-card__title">العناوين المحفوظة</h3>
+          <span class="ui-muted small">{{ addresses().length }}</span>
+        </div>
+        @if (!addresses().length) {
+          <app-state-view [compact]="true" icon="fa-solid fa-location-dot" title="لا توجد عناوين محفوظة"></app-state-view>
+        } @else {
+          <div class="map-pad">
+            <app-talabat-map [points]="addressPoints()" [selectedId]="selectedAddressId()" height="240px"
+              (pointSelect)="selectAddress($event)"></app-talabat-map>
+          </div>
+          <ul class="addresses">
+            @for (a of addresses(); track a.id; let i = $index) {
+              <li class="address" [class.is-selected]="selectedAddressId() === a.id">
+                <button type="button" class="address-btn" (click)="selectAddress(a.id)" [attr.aria-pressed]="selectedAddressId() === a.id">
+                  <span class="address-num" [class.is-default]="a.isDefault" aria-hidden="true">{{ i + 1 }}</span>
+                  <span class="address-body">
+                    <span class="address-label">
+                      {{ a.label || 'عنوان' }}
+                      @if (a.isDefault) {
+                        <span class="ui-badge tone-primary ui-badge--plain">افتراضي</span>
+                      }
+                    </span>
+                    <span class="address-line">{{ a.fullAddress || a.addressLine }}</span>
+                    @if (a.phoneNumber) {
+                      <span class="address-line ui-ltr">{{ a.phoneNumber }}</span>
+                    }
+                  </span>
+                </button>
+                <a class="ui-btn ui-btn--ghost ui-btn--sm ui-btn--icon" [href]="mapsUrl(a.latitude, a.longitude)" target="_blank"
+                  rel="noopener" aria-label="فتح في Google Maps" title="Google Maps">
+                  <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+                </a>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    </aside>
+  </div>
+
+  @if (walletDialogOpen()) {
+    <app-wallet-adjust-dialog [clientId]="c.id" [clientName]="c.fullName" [balance]="balance()"
+      (closed)="walletDialogOpen.set(false)" (saved)="onWalletSaved($event)"></app-wallet-adjust-dialog>
+  }
+}

@@ -1,0 +1,186 @@
+<div class="overview">
+  <div class="toolbar-row">
+    <span class="ui-muted small">
+      @if (updatedLabel()) {
+        آخر تحديث {{ updatedLabel() }}
+      }
+    </span>
+    <button type="button" class="ui-btn ui-btn--sm" [disabled]="store.loading()" (click)="refreshAll()">
+      <i class="fa-solid fa-rotate-right" [class.fa-spin]="store.loading()" aria-hidden="true"></i> تحديث
+    </button>
+  </div>
+
+  @if (!stats() && store.loading()) {
+    <div class="kpi-grid">
+      @for (i of [1, 2, 3, 4, 5]; track i) {
+        <div class="ui-card kpi"><span class="ui-skeleton" style="width: 40%"></span><span class="ui-skeleton mt" style="width: 70%; height: 28px"></span></div>
+      }
+    </div>
+  } @else if (!stats() && store.error()) {
+    <div class="ui-card">
+      <app-state-view type="error" title="تعذّر تحميل الإحصائيات" [description]="store.error()" (retry)="refreshAll()"></app-state-view>
+    </div>
+  } @else if (stats()) {
+    @let s = stats()!;
+    <!-- ========== مطلوب منك ========== -->
+    <section aria-labelledby="todo-title" class="section">
+      <h2 id="todo-title" class="section-title">مطلوب منك</h2>
+      @if (store.pendingTotal() === 0) {
+        <div class="all-clear">
+          <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+          <div>
+            <strong>لا توجد مهام معلّقة</strong>
+            <span>كل أصحاب المحلات مفعّلين وكل المحلات تمت مراجعتها.</span>
+          </div>
+        </div>
+      } @else {
+        <div class="todo-grid">
+          <a class="todo" [class.is-zero]="!s.pendingVendors" routerLink="/admin/talabat/vendors" [queryParams]="{ isActive: false }">
+            <span class="todo-icon"><i class="fa-solid fa-user-clock" aria-hidden="true"></i></span>
+            <span class="todo-body">
+              <span class="todo-value">{{ s.pendingVendors | int }}</span>
+              <span class="todo-label">أصحاب محلات بانتظار التفعيل</span>
+            </span>
+            <span class="todo-cta">مراجعة <i class="fa-solid fa-arrow-left" aria-hidden="true"></i></span>
+          </a>
+          <a class="todo" [class.is-zero]="!s.pendingStores" routerLink="/admin/talabat/stores" [queryParams]="{ isApproved: false }">
+            <span class="todo-icon"><i class="fa-solid fa-store" aria-hidden="true"></i></span>
+            <span class="todo-body">
+              <span class="todo-value">{{ s.pendingStores | int }}</span>
+              <span class="todo-label">محلات بانتظار الموافقة</span>
+            </span>
+            <span class="todo-cta">مراجعة <i class="fa-solid fa-arrow-left" aria-hidden="true"></i></span>
+          </a>
+        </div>
+      }
+    </section>
+
+    <!-- ========== المؤشرات ========== -->
+    <section aria-labelledby="kpi-title" class="section">
+      <h2 id="kpi-title" class="section-title">الأداء</h2>
+      <div class="kpi-grid">
+        <div class="ui-card kpi kpi--hero">
+          <span class="kpi-label"><i class="fa-solid fa-coins" aria-hidden="true"></i> إيرادات الشهر</span>
+          <span class="kpi-hero"><span class="ui-ltr">{{ s.monthRevenue | amount }}</span> <span class="kpi-currency">ج.م</span></span>
+          <span class="kpi-foot">من {{ s.monthOrders | int }} طلب هذا الشهر</span>
+        </div>
+        <a class="ui-card kpi kpi--link" routerLink="/admin/talabat/orders">
+          <span class="kpi-label"><i class="fa-solid fa-receipt" aria-hidden="true"></i> طلبات اليوم</span>
+          <span class="kpi-value">{{ s.todayOrders | int }}</span>
+        </a>
+        <div class="ui-card kpi">
+          <span class="kpi-label"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i> طلبات الشهر</span>
+          <span class="kpi-value">{{ s.monthOrders | int }}</span>
+        </div>
+        <div class="ui-card kpi">
+          <span class="kpi-label"><i class="fa-solid fa-chart-simple" aria-hidden="true"></i> متوسط قيمة الطلب</span>
+          <span class="kpi-value"><span class="ui-ltr">{{ avgOrderValue() | amount }}</span> <small class="kpi-unit">ج.م</small></span>
+          <span class="kpi-foot">هذا الشهر</span>
+        </div>
+        <a class="ui-card kpi kpi--link" routerLink="/admin/talabat/stores">
+          <span class="kpi-label"><i class="fa-solid fa-store" aria-hidden="true"></i> المحلات</span>
+          <span class="kpi-value">{{ s.storesCount | int }}</span>
+          @if (s.pendingStores) {
+            <span class="kpi-foot is-warn">{{ s.pendingStores | int }} بانتظار الموافقة</span>
+          }
+        </a>
+        <a class="ui-card kpi kpi--link" routerLink="/admin/talabat/clients">
+          <span class="kpi-label"><i class="fa-solid fa-user-group" aria-hidden="true"></i> العملاء</span>
+          <span class="kpi-value">{{ s.clientsCount | int }}</span>
+          @if (s.newClientsThisMonth) {
+            <span class="kpi-foot is-good">+{{ s.newClientsThisMonth | int }} هذا الشهر</span>
+          } @else {
+            <span class="kpi-foot">لا عملاء جدد هذا الشهر</span>
+          }
+        </a>
+        <a class="ui-card kpi kpi--link" routerLink="/admin/talabat/vendors">
+          <span class="kpi-label"><i class="fa-solid fa-user-tie" aria-hidden="true"></i> أصحاب المحلات</span>
+          <span class="kpi-value">{{ s.vendorsCount | int }}</span>
+          @if (s.pendingVendors) {
+            <span class="kpi-foot is-warn">{{ s.pendingVendors | int }} بانتظار التفعيل</span>
+          }
+        </a>
+      </div>
+    </section>
+
+    <div class="bottom-grid">
+      <!-- ========== توزيع المحلات ========== -->
+      <section class="ui-card" aria-labelledby="dist-title">
+        <div class="ui-card__header">
+          <div>
+            <h2 id="dist-title" class="ui-card__title">توزيع المحلات حسب النوع</h2>
+            <p class="ui-card__subtitle">{{ typesTotal() | int }} محل</p>
+          </div>
+        </div>
+        <div class="ui-card__body">
+          @if (typesTotal() > 0) {
+            <div class="seg-bar" role="img" [attr.aria-label]="sharesLabel()">
+              @for (t of typeShares(); track t.type) {
+                @if (t.count > 0) {
+                  <span class="seg" [style.flex-grow]="t.count" [style.background]="t.color"
+                    [title]="t.label + ': ' + t.count + ' (' + t.share + '٪)'"></span>
+                }
+              }
+            </div>
+            <ul class="legend">
+              @for (t of typeShares(); track t.type) {
+                <li>
+                  <a class="legend-row" routerLink="/admin/talabat/stores" [queryParams]="{ storeType: t.type }">
+                    <span class="legend-swatch" [style.background]="t.color"></span>
+                    <i [class]="t.icon" class="legend-icon" aria-hidden="true"></i>
+                    <span class="legend-name">{{ t.label }}</span>
+                    <span class="legend-count">{{ t.count | int }}</span>
+                    <span class="legend-share">{{ t.share }}٪</span>
+                  </a>
+                </li>
+              }
+            </ul>
+          } @else {
+            <app-state-view [compact]="true" icon="fa-solid fa-store" title="لا توجد محلات بعد"></app-state-view>
+          }
+        </div>
+      </section>
+
+      <!-- ========== أحدث الطلبات ========== -->
+      <section class="ui-card" aria-labelledby="recent-title">
+        <div class="ui-card__header">
+          <h2 id="recent-title" class="ui-card__title">أحدث الطلبات</h2>
+          <a class="ui-btn ui-btn--sm ui-btn--ghost" routerLink="/admin/talabat/orders">
+            عرض الكل <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+          </a>
+        </div>
+        @if (recentError()) {
+          <app-state-view type="error" [compact]="true" title="تعذّر التحميل" [description]="recentError()" (retry)="loadRecent()"></app-state-view>
+        } @else if (recentOrders() === null) {
+          <div class="ui-card__body">
+            @for (i of [1, 2, 3, 4]; track i) {
+              <span class="ui-skeleton mb" [style.width.%]="90 - i * 8"></span>
+            }
+          </div>
+        } @else if (!recentOrders()!.length) {
+          <app-state-view [compact]="true" icon="fa-solid fa-receipt" title="لا توجد طلبات بعد"></app-state-view>
+        } @else {
+          <ul class="recent">
+            @for (o of recentOrders(); track o.id) {
+              <li>
+                <a class="recent-row" [routerLink]="['/admin/talabat/orders', o.id]">
+                  @if (o.storeLogoUrl) {
+                    <img class="ui-entity__media" [src]="o.storeLogoUrl" alt="" loading="lazy" />
+                  } @else {
+                    <span class="ui-entity__media"><i class="fa-solid fa-store" aria-hidden="true"></i></span>
+                  }
+                  <span class="recent-main">
+                    <span class="ui-entity__title">#{{ o.id }} · {{ o.storeName }}</span>
+                    <span class="ui-entity__meta">{{ o.createdAt | tDate: 'relative' }}</span>
+                  </span>
+                  <span class="recent-total">{{ o.total | egp }}</span>
+                  <app-order-status-badge [status]="o.status"></app-order-status-badge>
+                </a>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    </div>
+  }
+</div>

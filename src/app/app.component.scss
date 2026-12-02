@@ -1,66 +1,59 @@
-/* تنسيق حاوية الـ Sidebar والمحتوى */
-.content-wrapper {
-  direction: rtl;
-  display: flex;
-  flex-direction: row;
+// هيكل التطبيق: سايدبار ثابت (fixed) + منطقة رئيسية فيها الهيدر (sticky) والمحتوى
+
+.app-main {
   min-height: 100vh;
-  background: var(--bg-main) !important;
-  height: auto;
+  background: var(--bg-main); // خلفية الصفحات القديمة كما هي
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  overflow: hidden;
+  transition: margin 0.25s var(--ease);
+
+  &.is-auth {
+    margin-inline-start: var(--sidebar-w);
+
+    &.is-collapsed {
+      margin-inline-start: var(--sidebar-w-mini);
+    }
+  }
 }
 
-/* تنسيق المحتوى الرئيسي */
-.content {
-  margin-right: var(--sidebar-width, 250px);
-  background: var(--bg-main) !important;
-  height: auto;
-  width: calc(100vw - var(--sidebar-width, 250px));
-  padding: 0 !important;
-  overflow: hidden;
-  transition: margin-right 0.3s ease, width 0.3s ease;
+.app-content {
+  display: block;
+  min-width: 0;
+  overflow-x: hidden;
+
+  &:focus {
+    outline: none;
+  }
 }
 
-/* لما الـ sidebar يبقى مصغر */
-app-sidebar[style*="--sidebar-width: 70px"] ~ .content,
-app-sidebar[style*="70px"] ~ .content {
-  --sidebar-width: 70px;
-}
+.skip-link {
+  position: fixed;
+  top: 8px;
+  inset-inline-start: 8px;
+  z-index: 3000;
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--c-surface);
+  color: var(--c-primary);
+  font-family: var(--font-ui);
+  font-weight: 600;
+  box-shadow: var(--shadow-lg);
+  transform: translateY(-200%);
 
-/* تنسيق المحتوى عند عدم وجود Sidebar (مثل صفحات Splash وLogin) */
-.full-width {
-  width: 100% !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  overflow: hidden;
+  &:focus {
+    transform: none;
+  }
 }
 
 @media (max-width: 992px) {
-  .content {
-    --sidebar-width: 0px;
-    width: 100% !important;
-    margin-right: 0 !important;
-    margin-left: 0 !important;
-  }
-
-  .full-width {
-    width: 100% !important;
-    margin-right: 0 !important;
-    margin-left: 0 !important;
+  .app-main.is-auth,
+  .app-main.is-auth.is-collapsed {
+    margin-inline-start: 0;
   }
 }
 
-@media (max-width: 768px) {
-  .full-width {
-    width: 100% !important;
-    margin-right: 0 !important;
-  }
-}
-
-@media (max-width: 576px) {
-  .full-width {
-    width: 100% !important;
-    margin-right: 0 !important;
+@media (prefers-reduced-motion: reduce) {
+  .app-main {
+    transition: none;
   }
 }

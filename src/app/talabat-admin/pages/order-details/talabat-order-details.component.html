@@ -1,0 +1,232 @@
+<a routerLink="/admin/talabat/orders" class="ui-btn ui-btn--ghost ui-btn--sm back no-print">
+  <i class="fa-solid fa-arrow-right" aria-hidden="true"></i> كل الطلبات
+</a>
+
+@if (loading() && !order()) {
+  <div class="ui-card ui-card__body">
+    <span class="ui-skeleton" style="width: 200px; height: 24px"></span>
+    <span class="ui-skeleton mt-3" style="width: 60%"></span>
+    <span class="ui-skeleton mt-3" style="width: 80%"></span>
+  </div>
+} @else if (error()) {
+  <div class="ui-card">
+    <app-state-view type="error" title="تعذّر تحميل الطلب" [description]="error()" (retry)="load()"></app-state-view>
+  </div>
+} @else if (order()) {
+    @let o = order()!;
+  <!-- ================= Header ================= -->
+  <section class="ui-card head">
+    <div class="head-main">
+      <div class="head-title-row">
+        <h2 class="head-title">طلب <span class="ui-ltr">#{{ o.id }}</span></h2>
+        <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm ui-btn--icon no-print" title="نسخ رقم الطلب"
+          aria-label="نسخ رقم الطلب" (click)="copy(o.id.toString(), 'رقم الطلب')">
+          <i class="fa-regular fa-copy" aria-hidden="true"></i>
+        </button>
+        <app-order-status-badge [status]="o.status"></app-order-status-badge>
+      </div>
+      <div class="head-meta">
+        <span><i class="fa-regular fa-clock" aria-hidden="true"></i> {{ o.createdAt | tDate }}</span>
+        @if (o.updatedAt) {
+          <span>آخر تحديث {{ o.updatedAt | tDate: 'relative' }}</span>
+        }
+        <span><i class="fa-solid fa-eye" aria-hidden="true"></i> عرض فقط</span>
+      </div>
+    </div>
+    <div class="head-actions no-print">
+      <a class="ui-btn" [routerLink]="['/admin/talabat/stores', o.storeId]">
+        <i class="fa-solid fa-store" aria-hidden="true"></i> المحل
+      </a>
+      <button type="button" class="ui-btn" (click)="print()">
+        <i class="fa-solid fa-print" aria-hidden="true"></i> طباعة
+      </button>
+    </div>
+
+    @if (failure(); as f) {
+      <div class="failure" role="status">
+        <i [class]="f.icon" aria-hidden="true"></i>
+        <div>
+          <strong>{{ f.label }}</strong>
+          @if (o.cancellationReason) {
+            <span>السبب: {{ o.cancellationReason }}</span>
+          } @else {
+            <span>لم يتم ذكر سبب.</span>
+          }
+        </div>
+      </div>
+    } @else {
+      <ol class="stepper" aria-label="مراحل الطلب">
+        @for (s of steps(); track s.label) {
+          <li [class]="'step is-' + s.state" [attr.aria-current]="s.state === 'current' ? 'step' : null">
+            <span class="step-dot">
+              <i [class]="s.state === 'done' ? 'fa-solid fa-check' : s.icon" aria-hidden="true"></i>
+            </span>
+            <span class="step-label">{{ s.label }}</span>
+          </li>
+        }
+      </ol>
+    }
+  </section>
+
+  <div class="layout">
+    <!-- ================= Main ================= -->
+    <div class="main">
+      @if (o.prescriptionImageUrl) {
+        <section class="ui-card" aria-labelledby="rx-title">
+          <div class="ui-card__header">
+            <h3 id="rx-title" class="ui-card__title"><i class="fa-solid fa-file-prescription" aria-hidden="true"></i> الروشتة</h3>
+            <span class="ui-muted small">اضغط على الصورة للتكبير</span>
+          </div>
+          <div class="ui-card__body">
+            <button type="button" class="rx-thumb" (click)="lightbox.set(true)" aria-label="تكبير صورة الروشتة">
+              <img [src]="o.prescriptionImageUrl" alt="صورة الروشتة" />
+              <span class="rx-zoom"><i class="fa-solid fa-magnifying-glass-plus" aria-hidden="true"></i></span>
+            </button>
+          </div>
+        </section>
+      }
+
+      <section class="ui-card" aria-labelledby="items-title">
+        <div class="ui-card__header">
+          <div>
+            <h3 id="items-title" class="ui-card__title">المنتجات</h3>
+            <p class="ui-card__subtitle">{{ o.items.length }} صنف · {{ itemsCount() }} قطعة</p>
+          </div>
+        </div>
+        <div class="ui-table-wrap">
+          <table class="ui-table">
+            <thead>
+              <tr>
+                <th scope="col">المنتج</th>
+                <th scope="col" class="is-num">السعر</th>
+                <th scope="col" class="is-num">الكمية</th>
+                <th scope="col" class="is-num">الإجمالي</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of o.items; track item.id) {
+                <tr>
+                  <td>
+                    <div class="ui-entity">
+                      @if (item.productImageUrl) {
+                        <img class="ui-entity__media" [src]="item.productImageUrl" alt="" loading="lazy" />
+                      } @else {
+                        <span class="ui-entity__media"><i class="fa-solid fa-box" aria-hidden="true"></i></span>
+                      }
+                      <div class="min-w-0">
+                        <div class="ui-entity__title">{{ item.productName }}</div>
+                        @if (item.notes) {
+                          <div class="item-note"><i class="fa-regular fa-note-sticky" aria-hidden="true"></i> {{ item.notes }}</div>
+                        }
+                      </div>
+                    </div>
+                  </td>
+                  <td class="is-num">{{ item.unitPrice | egp }}</td>
+                  <td class="is-num">× {{ item.quantity }}</td>
+                  <td class="is-num ui-strong">{{ item.lineTotal | egp }}</td>
+                </tr>
+              } @empty {
+                <tr><td colspan="4" class="text-center ui-muted">لا توجد منتجات</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <div class="totals">
+          <div class="totals-row"><span>المجموع الفرعي</span><span>{{ o.subTotal | egp }}</span></div>
+          <div class="totals-row">
+            <span>رسوم التوصيل <span class="ui-muted">({{ o.distanceKm.toFixed(1) }} كم)</span></span>
+            <span>{{ o.deliveryFee === 0 ? 'مجاني' : (o.deliveryFee | egp) }}</span>
+          </div>
+          <div class="totals-row is-total"><span>الإجمالي</span><span>{{ o.total | egp }}</span></div>
+        </div>
+      </section>
+
+      @if (o.notes) {
+        <section class="ui-card note-card" aria-label="ملاحظات العميل">
+          <i class="fa-regular fa-message" aria-hidden="true"></i>
+          <div>
+            <strong>ملاحظات العميل</strong>
+            <p>{{ o.notes }}</p>
+          </div>
+        </section>
+      }
+    </div>
+
+    <!-- ================= Aside ================= -->
+    <aside class="aside">
+      <section class="ui-card" aria-labelledby="cust-title">
+        <div class="ui-card__header"><h3 id="cust-title" class="ui-card__title">العميل</h3></div>
+        <div class="ui-card__body">
+          <dl class="ui-dl">
+            <div>
+              <dt>الاسم</dt>
+              <dd>
+                <a class="ui-link" [routerLink]="['/admin/talabat/clients', o.clientId]">{{ o.clientName || 'عميل #' + o.clientId }}</a>
+              </dd>
+            </div>
+            <div>
+              <dt>الموبايل</dt>
+              <dd class="d-flex align-items-center gap-2">
+                @if (o.clientPhone) {
+                  <a class="ui-link ui-ltr" [href]="'tel:' + o.clientPhone">{{ o.clientPhone }}</a>
+                  <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm ui-btn--icon no-print" title="نسخ"
+                    aria-label="نسخ رقم الموبايل" (click)="copy(o.clientPhone, 'رقم الموبايل')">
+                    <i class="fa-regular fa-copy" aria-hidden="true"></i>
+                  </button>
+                } @else {
+                  —
+                }
+              </dd>
+            </div>
+            <div>
+              <dt>طريقة الدفع</dt>
+              <dd><app-payment-method [method]="o.paymentMethod"></app-payment-method></dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      <section class="ui-card" aria-labelledby="deliv-title">
+        <div class="ui-card__header">
+          <h3 id="deliv-title" class="ui-card__title">التوصيل</h3>
+          @if (mapsUrl()) {
+            <a class="ui-btn ui-btn--ghost ui-btn--sm no-print" [href]="mapsUrl()" target="_blank" rel="noopener">
+              <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> Google Maps
+            </a>
+          }
+        </div>
+        <div class="ui-card__body">
+          <p class="address"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> {{ o.deliveryAddress }}</p>
+          <app-talabat-map class="no-print" [points]="mapPoints()" height="220px"></app-talabat-map>
+        </div>
+      </section>
+
+      <section class="ui-card" aria-labelledby="store-title">
+        <div class="ui-card__header"><h3 id="store-title" class="ui-card__title">المحل</h3></div>
+        <div class="ui-card__body">
+          <a class="ui-entity store-link" [routerLink]="['/admin/talabat/stores', o.storeId]">
+            @if (o.storeLogoUrl) {
+              <img class="ui-entity__media" [src]="o.storeLogoUrl" alt="" />
+            } @else {
+              <span class="ui-entity__media"><i class="fa-solid fa-store" aria-hidden="true"></i></span>
+            }
+            <div class="min-w-0">
+              <div class="ui-entity__title">{{ o.storeName }}</div>
+              <div class="ui-entity__meta">فرع {{ o.branchName }}</div>
+            </div>
+          </a>
+          <div class="mt-2"><app-store-type-chip [type]="o.storeType"></app-store-type-chip></div>
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  @if (lightbox() && o.prescriptionImageUrl) {
+    <div class="lightbox" role="dialog" aria-modal="true" aria-label="صورة الروشتة" (click)="closeLightbox()">
+      <img [src]="o.prescriptionImageUrl" alt="صورة الروشتة" (click)="$event.stopPropagation()" />
+      <button type="button" class="lightbox-close" aria-label="إغلاق" (click)="closeLightbox()">
+        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+      </button>
+    </div>
+  }
+}

@@ -1,0 +1,132 @@
+<section class="ui-card" aria-label="الطلبات">
+  <!-- حالة الطلب -->
+  <div class="status-bar" role="tablist" aria-label="تصفية حسب الحالة">
+    <button type="button" role="tab" class="status-chip" [class.is-active]="!list.filters().status"
+      [attr.aria-selected]="!list.filters().status" (click)="setStatus('')">الكل</button>
+    @for (st of statuses; track st) {
+      <button type="button" role="tab" class="status-chip" [class.is-active]="list.filters().status === st"
+        [attr.aria-selected]="list.filters().status === st" (click)="setStatus(st)">
+        <span class="dot" [class]="'dot tone-' + statusMeta[st].tone" aria-hidden="true"></span>
+        {{ statusMeta[st].label }}
+      </button>
+    }
+  </div>
+
+  <div class="ui-toolbar">
+    <div class="ui-field">
+      <label class="ui-label" for="o-type">نوع المحل</label>
+      <select id="o-type" class="ui-select" (change)="onTypeChange($event)">
+        <option value="" [selected]="!list.filters().storeType">كل الأنواع</option>
+        @for (t of storeTypes; track t) {
+          <option [value]="t" [selected]="list.filters().storeType === t">{{ typeMeta[t].label }}</option>
+        }
+      </select>
+    </div>
+    <div class="ui-field store-field">
+      <label class="ui-label" for="o-store">رقم المحل</label>
+      <input id="o-store" type="number" min="1" inputmode="numeric" class="ui-input" placeholder="الكل"
+        [value]="list.filters().storeId ?? ''" (change)="onStoreIdChange($event)" />
+    </div>
+    <div class="ui-field">
+      <span class="ui-label">الفترة</span>
+      <div class="ui-segmented" role="group" aria-label="فترات سريعة">
+        @for (p of presets; track p.id) {
+          <button type="button" [class.is-active]="activePreset() === p.id" [attr.aria-pressed]="activePreset() === p.id"
+            (click)="applyPreset(p.id)">{{ p.label }}</button>
+        }
+      </div>
+    </div>
+    <div class="ui-field">
+      <label class="ui-label" for="o-from">من</label>
+      <input id="o-from" type="date" class="ui-input" [value]="list.filters().from" [max]="list.filters().to || null"
+        (change)="onDateChange('from', $event)" />
+    </div>
+    <div class="ui-field">
+      <label class="ui-label" for="o-to">إلى</label>
+      <input id="o-to" type="date" class="ui-input" [value]="list.filters().to" [min]="list.filters().from || null"
+        (change)="onDateChange('to', $event)" />
+    </div>
+    @if (list.hasActiveFilters()) {
+      <button type="button" class="ui-btn ui-btn--ghost" (click)="list.reset()">
+        <i class="fa-solid fa-filter-circle-xmark" aria-hidden="true"></i> مسح الفلاتر
+      </button>
+    }
+  </div>
+
+  @if (invalidRange()) {
+    <div class="range-warn" role="alert">
+      <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> تاريخ البداية بعد تاريخ النهاية — عدّل الفترة.
+    </div>
+  }
+
+  <div class="ui-table-wrap">
+    @if (list.refreshing()) {
+      <div class="ui-progress" aria-hidden="true"></div>
+    }
+
+    @if (list.initialLoading()) {
+      <app-table-skeleton [cols]="6"></app-table-skeleton>
+    } @else if (list.status() === 'error' && !list.result()) {
+      <app-state-view type="error" title="تعذّر تحميل الطلبات" [description]="list.error()" (retry)="list.reload()"></app-state-view>
+    } @else if (list.isEmpty()) {
+      <app-state-view icon="fa-solid fa-receipt"
+        [title]="list.hasActiveFilters() ? 'لا توجد طلبات مطابقة' : 'لا توجد طلبات بعد'"
+        [description]="list.hasActiveFilters() ? 'جرّب تغيير الحالة أو الفترة.' : 'ستظهر هنا الطلبات بمجرد أن يبدأ العملاء الطلب.'">
+        @if (list.hasActiveFilters()) {
+          <button type="button" class="ui-btn ui-btn--sm" (click)="list.reset()">مسح الفلاتر</button>
+        }
+      </app-state-view>
+    } @else if (list.result()) {
+    @let r = list.result()!;
+      <table class="ui-table ui-table--clickable">
+        <thead>
+          <tr>
+            <th scope="col">الطلب</th>
+            <th scope="col">المحل</th>
+            <th scope="col">العميل</th>
+            <th scope="col">الدفع</th>
+            <th scope="col" class="is-num">الإجمالي</th>
+            <th scope="col">الحالة</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (o of r.items; track o.id) {
+            <tr (click)="open(o)">
+              <td>
+                <a class="ui-strong text-decoration-none ui-ltr" [routerLink]="['/admin/talabat/orders', o.id]"
+                  (click)="$event.stopPropagation()">#{{ o.id }}</a>
+                <div class="ui-entity__meta" [title]="o.createdAt | tDate">{{ o.createdAt | tDate: 'relative' }}</div>
+              </td>
+              <td>
+                <div class="ui-entity">
+                  @if (o.storeLogoUrl) {
+                    <img class="ui-entity__media" [src]="o.storeLogoUrl" alt="" loading="lazy" />
+                  } @else {
+                    <span class="ui-entity__media"><i class="fa-solid fa-store" aria-hidden="true"></i></span>
+                  }
+                  <div class="min-w-0">
+                    <div class="ui-entity__title">{{ o.storeName }}</div>
+                    <div class="ui-entity__meta">{{ o.branchName }} · {{ typeMeta[o.storeType].label }}</div>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <a class="ui-strong text-decoration-none d-block" [routerLink]="['/admin/talabat/clients', o.clientId]"
+                  (click)="$event.stopPropagation()">{{ o.clientName || 'عميل #' + o.clientId }}</a>
+                <div class="ui-entity__meta">{{ itemsCount(o) }} قطعة · {{ o.distanceKm.toFixed(1) }} كم</div>
+              </td>
+              <td><app-payment-method [method]="o.paymentMethod"></app-payment-method></td>
+              <td class="is-num ui-strong">{{ o.total | egp }}</td>
+              <td><app-order-status-badge [status]="o.status"></app-order-status-badge></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+
+  @if (list.result(); as r) {
+    <app-pager [page]="r.page" [pageSize]="r.pageSize" [total]="r.totalItems" [totalPages]="r.totalPages"
+      (pageChange)="list.goToPage($event)"></app-pager>
+  }
+</section>

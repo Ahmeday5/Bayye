@@ -1,0 +1,87 @@
+<div class="backdrop" (click)="close()" aria-hidden="true"></div>
+<form class="dialog ui-scope" role="dialog" aria-modal="true" aria-labelledby="wa-title" [formGroup]="form"
+  (ngSubmit)="submit()" novalidate>
+  <header class="head">
+    <div>
+      <h2 id="wa-title" class="title">شحن / خصم رصيد</h2>
+      <p class="sub">{{ clientName() }}</p>
+    </div>
+    <button type="button" class="ui-btn ui-btn--ghost ui-btn--icon" aria-label="إغلاق" (click)="close()">
+      <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+    </button>
+  </header>
+
+  <div class="body">
+    <div class="dir" role="radiogroup" aria-label="نوع العملية">
+      <button type="button" role="radio" class="dir-btn is-topup" [class.is-active]="direction() === 'topup'"
+        [attr.aria-checked]="direction() === 'topup'" (click)="setDirection('topup')">
+        <i class="fa-solid fa-plus" aria-hidden="true"></i> شحن رصيد
+      </button>
+      <button type="button" role="radio" class="dir-btn is-deduct" [class.is-active]="direction() === 'deduct'"
+        [attr.aria-checked]="direction() === 'deduct'" (click)="setDirection('deduct')">
+        <i class="fa-solid fa-minus" aria-hidden="true"></i> خصم رصيد
+      </button>
+    </div>
+
+    <div class="ui-field">
+      <label class="ui-label" for="wa-amount">المبلغ (ج.م)</label>
+      <div class="amount-wrap">
+        <span class="amount-sign" [class.is-deduct]="direction() === 'deduct'" aria-hidden="true">{{ direction() === 'deduct' ? '−' : '+' }}</span>
+        <input #amountInput id="wa-amount" type="number" inputmode="decimal" min="0.01" step="0.01" class="ui-input amount-input"
+          formControlName="amount" placeholder="0.00" [attr.aria-invalid]="form.controls.amount.touched && form.controls.amount.invalid"
+          aria-describedby="wa-amount-err" />
+      </div>
+      <div id="wa-amount-err" class="field-err" aria-live="polite">
+        @if (hasError('amount', 'required')) {
+          أدخل المبلغ
+        } @else if (hasError('amount', 'min')) {
+          المبلغ لازم يكون أكبر من صفر
+        } @else if (hasError('amount', 'max')) {
+          المبلغ كبير جدًا
+        } @else if (hasError('amount', 'decimals')) {
+          رقمين عشريين بحد أقصى
+        } @else if (overdraft()) {
+          الخصم أكبر من الرصيد المتاح
+        }
+      </div>
+      @if (direction() === 'deduct' && balance() > 0) {
+        <button type="button" class="link-btn" (click)="deductAll()">خصم كامل الرصيد ({{ formatMoney(balance()) }})</button>
+      }
+    </div>
+
+    <div class="ui-field">
+      <label class="ui-label" for="wa-note">ملاحظة <span class="ui-muted">(اختياري — تظهر في سجل المحفظة)</span></label>
+      <textarea id="wa-note" class="ui-input note" rows="2" formControlName="note" maxlength="500"
+        placeholder="مثال: تعويض عن تأخير طلب #1032"></textarea>
+    </div>
+
+    <!-- ملخص قبل التأكيد -->
+    <dl class="summary" aria-live="polite">
+      <div><dt>الرصيد الحالي</dt><dd><span class="ui-ltr">{{ formatAmount(balance()) }}</span> ج.م</dd></div>
+      <div>
+        <dt>{{ direction() === 'deduct' ? 'الخصم' : 'الشحن' }}</dt>
+        <dd [class.is-pos]="signedAmount() > 0" [class.is-neg]="signedAmount() < 0">
+          <span class="ui-ltr">{{ signed(signedAmount()) }}</span> ج.م
+        </dd>
+      </div>
+      <div class="is-total" [class.is-bad]="overdraft()">
+        <dt>الرصيد بعد العملية</dt><dd><span class="ui-ltr">{{ formatAmount(newBalance()) }}</span> ج.م</dd>
+      </div>
+    </dl>
+
+    @if (serverError()) {
+      <div class="server-err" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i> {{ serverError() }}</div>
+    }
+  </div>
+
+  <footer class="foot">
+    <button type="button" class="ui-btn" (click)="close()" [disabled]="submitting()">إلغاء</button>
+    <button type="submit" class="ui-btn" [class.ui-btn--success]="direction() === 'topup'" [class.ui-btn--danger]="direction() === 'deduct'"
+      [disabled]="submitting() || overdraft() || signedAmount() === 0">
+      @if (submitting()) {
+        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+      }
+      {{ direction() === 'deduct' ? 'تأكيد الخصم' : 'تأكيد الشحن' }}
+    </button>
+  </footer>
+</form>

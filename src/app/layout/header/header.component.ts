@@ -1,82 +1,168 @@
-import { Component, OnInit } from '@angular/core';
-import { AuthService } from '../../services/auth.service';
 import {
-  ActivatedRoute,
-  NavigationEnd,
-  Router,
-  RouterModule,
-} from '@angular/router';
-import { CommonModule } from '@angular/common';
-import { filter, map } from 'rxjs/operators';
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  HostListener,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRouteSnapshot, NavigationEnd, Router, RouterLink } from '@angular/router';
+import { filter } from 'rxjs';
+import { AuthService } from '../../services/auth.service';
+import { ConfirmService } from '../../shared/ui/confirm-dialog/confirm.service';
+import { TalabatOverviewStore } from '../../talabat-admin';
+import { LayoutService } from '../layout.service';
+
+interface Crumb {
+  label: string;
+  url: string;
+}
+
+interface Notification {
+  id: string;
+  icon: string;
+  title: string;
+  description: string;
+  link: string;
+  query: Record<string, string>;
+}
+
+type Menu = 'notifications' | 'user' | null;
 
 @Component({
   selector: 'app-header',
   standalone: true,
-  imports: [CommonModule, RouterModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [RouterLink],
   templateUrl: './header.component.html',
   styleUrl: './header.component.scss',
 })
-export class HeaderComponent implements OnInit {
-  breadcrumbs: { label: string; url: string }[] = []; // مصفوفة الـ breadcrumbs لتخزين الروابط وأسمائها
+export class HeaderComponent {
+  readonly layout = inject(LayoutService);
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+  private readonly confirm = inject(ConfirmService);
+  private readonly talabat = inject(TalabatOverviewStore);
+  private readonly host = inject(ElementRef<HTMLElement>);
 
-  constructor(
-    private authService: AuthService, // حقن AuthService لتسجيل الخروج
-    private router: Router, // حقن Router للتعامل مع التنقل
-    private activatedRoute: ActivatedRoute // حقن ActivatedRoute للوصول للروت الحالي
-  ) {}
+  readonly breadcrumbs = signal<Crumb[]>([]);
+  readonly openMenu = signal<Menu>(null);
+  readonly isMac = /Mac|iPhone|iPad/.test(navigator.platform);
 
-  ngOnInit(): void {
-    // الاشتراك في أحداث التنقل لتحديث الـ breadcrumbs
+  readonly pageTitle = computed(() => this.breadcrumbs().at(-1)?.label ?? 'لوحة التحكم');
+  /** المسار بدون العنصر الأخير (العنوان) */
+  readonly trail = computed(() => this.breadcrumbs().slice(0, -1));
+
+  readonly user = computed(() => {
+    const data = this.auth.getUserData();
+    const email = data?.email ?? '';
+    const name = email.split('@')[0] || 'المسؤول';
+    return {
+      email,
+      name,
+      initials: name.slice(0, 2).toUpperCase(),
+      role: data?.roles?.[0] ?? 'Admin',
+    };
+  });
+
+  readonly notifications = computed<Notification[]>(() => {
+    const list: Notification[] = [];
+    const vendors = this.talabat.pendingVendors();
+    const stores = this.talabat.pendingStores();
+    if (vendors) {
+      list.push({
+        id: 'vendors',
+        icon: 'fa-solid fa-user-clock',
+        title: `${vendors} ${vendors === 1 ? 'صاحب محل' : 'أصحاب محلات'} بانتظار التفعيل`,
+        description: 'طلبات تسجيل جديدة في طلبات',
+        link: '/admin/talabat/vendors',
+        query: { isActive: 'false' },
+      });
+    }
+    if (stores) {
+      list.push({
+        id: 'stores',
+        icon: 'fa-solid fa-store',
+        title: `${stores} ${stores === 1 ? 'محل' : 'محلات'} بانتظار الموافقة`,
+        description: 'راجع البيانات والفروع قبل الموافقة',
+        link: '/admin/talabat/stores',
+        query: { isApproved: 'false' },
+      });
+    }
+    return list;
+  });
+
+  readonly notificationCount = this.talabat.pendingTotal;
+
+  constructor() {
+    this.breadcrumbs.set(this.buildCrumbs(this.router.routerState.snapshot.root));
     this.router.events
       .pipe(
-        filter((event) => event instanceof NavigationEnd), // تصفية الأحداث لأحداث إكمال التنقل فقط
-        map(() => this.activatedRoute), // الحصول على الروت الحالي
-        map((route) => {
-          // البحث عن الروت الأساسي (root)
-          while (route.firstChild) {
-            route = route.firstChild;
-          }
-          return route;
-        }),
-        map((route) => route.snapshot) // الحصول على snapshot للروت
+        filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+        takeUntilDestroyed(),
       )
-      .subscribe((route) => {
-        this.breadcrumbs = this.getBreadcrumbs(route); // تحديث الـ breadcrumbs
+      .subscribe(() => {
+        this.breadcrumbs.set(this.buildCrumbs(this.router.routerState.snapshot.root));
+        this.openMenu.set(null);
       });
   }
 
-  // دالة لبناء الـ breadcrumbs
-  private getBreadcrumbs(
-    route: any,
-    url: string = '',
-    breadcrumbs: { label: string; url: string }[] = []
-  ): { label: string; url: string }[] {
-    const routeData = route.data; // الحصول على بيانات الروت
-    const routeUrl = route.url
-      .map((segment: { path: any }) => segment.path)
-      .join('/'); // بناء عنوان URL الخاص بالروت
-    const label = routeData?.breadcrumb || ''; // الحصول على اسم breadcrumb من بيانات الروت
-
-    // إضافة breadcrumb إذا كان موجود
-    if (label) {
-      breadcrumbs.push({ label, url: url + '/' + routeUrl });
-    }
-
-    // إذا كان هناك روت فرعي، استمر في البحث
-    if (route.firstChild) {
-      return this.getBreadcrumbs(
-        route.firstChild,
-        url + '/' + routeUrl,
-        breadcrumbs
-      );
-    }
-
-    return breadcrumbs; // إرجاع الـ breadcrumbs
+  toggleMenu(menu: Exclude<Menu, null>): void {
+    const next = this.openMenu() === menu ? null : menu;
+    this.openMenu.set(next);
+    if (next === 'notifications') this.talabat.ensureLoaded(30_000, true);
   }
 
-  // دالة تسجيل الخروج
-  logout(): void {
-    this.authService.logout(); // استدعاء دالة logout من AuthService
-    this.router.navigate(['/']); // التنقل إلى صفحة تسجيل الدخول
+  async logout(): Promise<void> {
+    this.openMenu.set(null);
+    const ok = await this.confirm.confirm({
+      title: 'تسجيل الخروج؟',
+      message: 'ستحتاج لتسجيل الدخول مرة أخرى للوصول للوحة التحكم.',
+      confirmText: 'تسجيل الخروج',
+      tone: 'danger',
+    });
+    if (!ok) return;
+    this.auth.logout();
+    this.talabat.clear();
+    this.router.navigate(['/login']);
+  }
+
+  // ---------- Keyboard & outside click ----------
+  @HostListener('document:keydown', ['$event'])
+  onKeydown(event: KeyboardEvent): void {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+      event.preventDefault();
+      this.layout.openPalette();
+    } else if (event.key === 'Escape') {
+      this.openMenu.set(null);
+    }
+  }
+
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    if (this.openMenu() && !this.host.nativeElement.contains(event.target as Node)) {
+      this.openMenu.set(null);
+    }
+  }
+
+  /** بناء الـ breadcrumbs من شجرة الـ routes (بدون تكرار ومع تجاهل المسارات الفاضية) */
+  private buildCrumbs(root: ActivatedRouteSnapshot): Crumb[] {
+    const crumbs: Crumb[] = [];
+    const segments: string[] = [];
+    let route: ActivatedRouteSnapshot | null = root;
+    while (route) {
+      segments.push(...route.url.map((s) => s.path).filter(Boolean));
+      // routeConfig.data (مش route.data) عشان نتجنب الـ data الموروثة من الأب
+      const label = route.routeConfig?.data?.['breadcrumb'];
+      const url = '/' + segments.join('/');
+      if (typeof label === 'string' && label && crumbs.at(-1)?.label !== label) {
+        crumbs.push({ label, url });
+      }
+      route = route.firstChild;
+    }
+    if (crumbs[0]?.url !== '/dashboard') crumbs.unshift({ label: 'الرئيسية', url: '/dashboard' });
+    return crumbs;
   }
 }

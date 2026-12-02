@@ -1,47 +1,79 @@
-<button class="btn btn-primary toggle-btn" [ngClass]="{'toggle-btn-open': isMobileSidebarOpen}"
-  (click)="toggleMobileSidebar()">
-  <i [class]="isMobileSidebarOpen ? 'fa-solid fa-times' : 'fa-solid fa-bars'"></i>
-</button>
+<!-- خلفية معتمة للـ drawer في الموبايل -->
+@if (layout.mobileOpen()) {
+  <div class="backdrop" (click)="layout.closeMobile()" aria-hidden="true"></div>
+}
 
-<!-- حاوية الـ Sidebar -->
-<aside class="sidebar" [class.sidebar-open]="isMobileSidebarOpen" [class.sidebar-mini]="isMiniSidebar" dir="rtl">
-  <nav class="sidebar-nav" id="sidebar">
-    <!-- رأس الـ Sidebar -->
-    <div class="sidebar-header">
-      <div class="d-flex justify-content-end w-100">
-        <!-- زر تصغير/تكبير السايدبار في الديسكتوب فقط (يظهر الآيقونات بس) -->
-        <button class="btn desktop-minimize-btn" [class.minimized]="isMiniSidebar" (click)="toggleMiniSidebar()"
-          title="{{ isMiniSidebar ? 'تكبير القائمة' : 'تصغير القائمة' }}">
+<aside class="sidebar" id="app-sidebar" aria-label="القائمة الرئيسية">
+  <div class="brand">
+    <a routerLink="/dashboard" class="brand-link" aria-label="بيّاع — لوحة التحكم">
+      <img src="/assets/img/logo.png" alt="" class="brand-logo" width="40" height="40" />
+      <span class="brand-text">
+        <span class="brand-name">بيّاع</span>
+        <span class="brand-sub">لوحة التحكم</span>
+      </span>
+    </a>
+    <button type="button" class="icon-btn close-mobile" aria-label="إغلاق القائمة" (click)="layout.closeMobile()">
+      <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+    </button>
+  </div>
 
-          <!-- السطر ده هو اللي هيتم تعديله -->
-          <i class="fa-solid fa-angles-right" [class.fa-angles-left]="isMiniSidebar"></i>
-        </button>
+  <nav class="sb-nav" aria-label="التنقل">
+    @for (section of sections; track section.id) {
+      <div class="sb-section">
+        <div class="sb-section-title">{{ section.title }}</div>
+        <ul class="sb-list">
+          @for (item of section.items; track item.id) {
+            <li>
+              @if (item.children?.length && !collapsed()) {
+                <!-- مجموعة قابلة للفتح -->
+                <button type="button" class="sb-link" [class.is-active]="isActive(item)"
+                  [attr.aria-expanded]="isExpanded(item)" [attr.aria-controls]="'grp-' + item.id"
+                  (click)="toggleGroup(item)">
+                  <i [class]="item.icon" class="sb-icon" aria-hidden="true"></i>
+                  <span class="sb-label">{{ item.label }}</span>
+                  @if (badge(item) && !isExpanded(item)) {
+                    <span class="ui-count" [attr.aria-label]="badge(item) + ' بانتظار المراجعة'">{{ badge(item) }}</span>
+                  }
+                  <i class="fa-solid fa-chevron-down sb-chevron" [class.is-open]="isExpanded(item)" aria-hidden="true"></i>
+                </button>
+                <div class="sb-group" [class.is-open]="isExpanded(item)" [id]="'grp-' + item.id">
+                  <ul class="sb-sublist">
+                    @for (child of item.children; track child.id) {
+                      <li>
+                        <a class="sb-sublink" [routerLink]="child.path" [class.is-active]="isActive(child)"
+                          [attr.aria-current]="isActive(child) ? 'page' : null" [attr.tabindex]="isExpanded(item) ? null : -1">
+                          <span class="sb-sublabel">{{ child.label }}</span>
+                          @if (badge(child)) {
+                            <span class="ui-count">{{ badge(child) }}</span>
+                          }
+                        </a>
+                      </li>
+                    }
+                  </ul>
+                </div>
+              } @else {
+                <a class="sb-link" [routerLink]="item.path" [class.is-active]="isActive(item)"
+                  [attr.aria-current]="isActive(item) ? 'page' : null" [attr.data-tip]="collapsed() ? item.label : null"
+                  [attr.aria-label]="collapsed() ? item.label : null">
+                  <i [class]="item.icon" class="sb-icon" aria-hidden="true"></i>
+                  <span class="sb-label">{{ item.label }}</span>
+                  @if (badge(item)) {
+                    <span class="ui-count sb-count">{{ badge(item) }}</span>
+                  }
+                </a>
+              }
+            </li>
+          }
+        </ul>
       </div>
-      <div class="logo" id="sidebarLogo">
-        <a routerLink="/dashboard" (click)="onMenuItemClick()">
-          <img src="/assets/img/logo.png" class="img-fluid"
-            style="width: 85px; border-radius: 50%; height: 85px;" alt="Logo" loading="lazy" />
-        </a>
-      </div>
-    </div>
-
-    <!-- قائمة التنقل -->
-    <div>
-      <ul class="nav-menu">
-        <!-- تكرار عناصر القائمة الرئيسية باستخدام @for -->
-        @for (item of menuItems; track item.path) {
-        <li class="nav-item">
-          <a [routerLink]="item.path" class="nav-link" routerLinkActive="nav-active"
-            [routerLinkActiveOptions]="{exact: false}" (click)="onMenuItemClick()">
-            <div class="icon-text">
-              <!-- الصورة تتغير بناءً على حالة الرابط (نشط أو غير نشط) -->
-              <i [class]="isActive(item.path) ? item.iconActive : item.iconInactive"></i>
-              <span>{{ item.label }}</span>
-            </div>
-          </a>
-        </li>
-        }
-      </ul>
-    </div>
+    }
   </nav>
+
+  <div class="sidebar-foot">
+    <button type="button" class="sb-link collapse-btn" (click)="layout.toggleSidebar()"
+      [attr.aria-label]="collapsed() ? 'توسيع القائمة' : 'تصغير القائمة'" [attr.data-tip]="collapsed() ? 'توسيع القائمة' : null">
+      <i class="fa-solid sb-icon" [class.fa-angles-right]="!collapsed()" [class.fa-angles-left]="collapsed()" aria-hidden="true"></i>
+      <span class="sb-label">تصغير القائمة</span>
+    </button>
+  </div>
 </aside>

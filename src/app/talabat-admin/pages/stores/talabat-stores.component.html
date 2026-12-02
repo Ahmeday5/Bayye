@@ -1,0 +1,138 @@
+<section class="ui-card" aria-label="المحلات">
+  <div class="ui-toolbar">
+    <div class="ui-field ui-toolbar__grow">
+      <span class="ui-label">بحث</span>
+      <app-search-input placeholder="اسم المحل" [value]="list.filters().search"
+        (search)="list.patch({ search: $event })"></app-search-input>
+    </div>
+    <div class="ui-field">
+      <label class="ui-label" for="st-type">النوع</label>
+      <select id="st-type" class="ui-select" [value]="list.filters().storeType" (change)="onTypeChange($event)">
+        <option value="">كل الأنواع</option>
+        @for (t of storeTypes; track t) {
+          <option [value]="t" [selected]="list.filters().storeType === t">{{ typeMeta[t].label }}</option>
+        }
+      </select>
+    </div>
+    <div class="ui-field">
+      <span class="ui-label">الموافقة</span>
+      <div class="ui-segmented" role="radiogroup" aria-label="حالة الموافقة">
+        @for (o of approvalOptions; track o.label) {
+          <button type="button" role="radio" [class.is-active]="list.filters().isApproved === o.value"
+            [attr.aria-checked]="list.filters().isApproved === o.value" (click)="list.patch({ isApproved: o.value })">
+            {{ o.label }}
+          </button>
+        }
+      </div>
+    </div>
+    @if (list.filters().vendorId; as vid) {
+      <div class="ui-field">
+        <span class="ui-label">صاحب المحل</span>
+        <button type="button" class="ui-btn" (click)="list.patch({ vendorId: null })" title="إزالة الفلتر">
+          رقم {{ vid }} <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+      </div>
+    }
+  </div>
+
+  <div class="ui-table-wrap">
+    @if (list.refreshing()) {
+      <div class="ui-progress" aria-hidden="true"></div>
+    }
+
+    @if (list.initialLoading()) {
+      <app-table-skeleton [cols]="6"></app-table-skeleton>
+    } @else if (list.status() === 'error' && !list.result()) {
+      <app-state-view type="error" title="تعذّر تحميل البيانات" [description]="list.error()" (retry)="list.reload()"></app-state-view>
+    } @else if (list.isEmpty()) {
+      <app-state-view icon="fa-solid fa-store-slash"
+        [title]="list.hasActiveFilters() ? 'لا توجد محلات مطابقة' : 'لا توجد محلات بعد'"
+        [description]="list.hasActiveFilters() ? 'جرّب تغيير الفلاتر.' : 'ستظهر هنا المحلات بمجرد إنشائها من أصحابها.'">
+        @if (list.hasActiveFilters()) {
+          <button type="button" class="ui-btn ui-btn--sm" (click)="list.reset()">مسح الفلاتر</button>
+        }
+      </app-state-view>
+    } @else if (list.result()) {
+    @let r = list.result()!;
+      <table class="ui-table ui-table--clickable">
+        <thead>
+          <tr>
+            <th scope="col">المحل</th>
+            <th scope="col">النوع</th>
+            <th scope="col">صاحب المحل</th>
+            <th scope="col">الفروع</th>
+            <th scope="col">الحالة</th>
+            <th scope="col">تاريخ الإنشاء</th>
+            <th scope="col" class="is-actions"><span class="ui-visually-hidden">إجراءات</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (s of r.items; track s.id) {
+            <tr (click)="open(s)">
+              <td>
+                <div class="ui-entity">
+                  @if (s.logoUrl) {
+                    <img class="ui-entity__media" [src]="s.logoUrl" alt="" loading="lazy" />
+                  } @else {
+                    <span class="ui-entity__media"><i class="fa-solid fa-store" aria-hidden="true"></i></span>
+                  }
+                  <div class="min-w-0">
+                    <a class="ui-entity__title d-block text-decoration-none" [routerLink]="['/admin/talabat/stores', s.id]"
+                      (click)="$event.stopPropagation()">{{ s.name }}</a>
+                    <div class="ui-entity__meta desc">{{ s.description || 'بدون وصف' }}</div>
+                  </div>
+                </div>
+              </td>
+              <td><app-store-type-chip [type]="s.storeType"></app-store-type-chip></td>
+              <td>{{ s.vendorName || '—' }}</td>
+              <td>
+                @if (s.branchesCount === 0) {
+                  <span class="ui-badge tone-danger" title="لن يظهر للعملاء بدون فرع">لا يوجد</span>
+                } @else {
+                  <span class="ui-strong">{{ s.branchesCount }}</span>
+                }
+              </td>
+              <td>
+                <div class="d-flex flex-column align-items-start gap-1">
+                  @if (s.isApproved) {
+                    <span class="ui-badge tone-success">موافق عليه</span>
+                  } @else {
+                    <span class="ui-badge tone-warning">بانتظار الموافقة</span>
+                  }
+                  @if (!s.isActive) {
+                    <span class="ui-badge tone-neutral">مغلق من المالك</span>
+                  }
+                </div>
+              </td>
+              <td>
+                <div class="ui-strong">{{ s.createdAt | tDate: 'date' }}</div>
+                <div class="ui-entity__meta">{{ s.createdAt | tDate: 'relative' }}</div>
+              </td>
+              <td class="is-actions">
+                @if (s.isApproved) {
+                  <button type="button" class="ui-btn ui-btn--sm ui-btn--danger-ghost" [disabled]="busyId() === s.id"
+                    (click)="toggleApproval(s, $event)">إلغاء الموافقة</button>
+                } @else {
+                  <button type="button" class="ui-btn ui-btn--sm ui-btn--success" [disabled]="busyId() === s.id"
+                    (click)="toggleApproval(s, $event)">
+                    @if (busyId() === s.id) {
+                      <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                    } @else {
+                      <i class="fa-solid fa-check" aria-hidden="true"></i>
+                    }
+                    موافقة
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+
+  @if (list.result(); as r) {
+    <app-pager [page]="r.page" [pageSize]="r.pageSize" [total]="r.totalItems" [totalPages]="r.totalPages"
+      (pageChange)="list.goToPage($event)"></app-pager>
+  }
+</section>

@@ -1,42 +1,48 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterOutlet } from '@angular/router';
-import { AuthService } from './services/auth.service';
-import { Observable } from 'rxjs';
-import { take } from 'rxjs/operators';
-import { CommonModule } from '@angular/common';
-import { SidebarComponent } from './layout/sidebar/sidebar.component';
 import { NgwWowService } from 'ngx-wow';
+import { take } from 'rxjs/operators';
+import { CommandPaletteComponent } from './layout/command-palette/command-palette.component';
 import { HeaderComponent } from './layout/header/header.component';
+import { LayoutService } from './layout/layout.service';
+import { SidebarComponent } from './layout/sidebar/sidebar.component';
+import { AuthService } from './services/auth.service';
+import { ConfirmDialogComponent } from './shared/ui/confirm-dialog/confirm-dialog.component';
+import { ToastComponent } from './shared/ui/toast/toast.component';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, CommonModule, SidebarComponent, HeaderComponent],
+  imports: [
+    RouterOutlet,
+    SidebarComponent,
+    HeaderComponent,
+    ToastComponent,
+    ConfirmDialogComponent,
+    CommandPaletteComponent,
+  ],
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss',
 })
 export class AppComponent {
-  title = 'bayya';
+  private readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
+  readonly layout = inject(LayoutService);
 
-  isLoggedIn$: Observable<boolean>;
+  readonly isLoggedIn = toSignal(this.authService.isLoggedIn$, { initialValue: false });
 
-  constructor(
-    private wowService: NgwWowService,
-    private authService: AuthService,
-    private router: Router
-  ) {
-    this.isLoggedIn$ = this.authService.isLoggedIn$;
-    this.wowService.init();
+  constructor() {
+    inject(NgwWowService).init();
     this.checkAuth();
   }
 
-  checkAuth(): void {
-    this.isLoggedIn$.pipe(take(1)).subscribe((isLoggedIn) => {
+  private checkAuth(): void {
+    this.authService.isLoggedIn$.pipe(take(1)).subscribe((isLoggedIn) => {
       if (!isLoggedIn) {
         this.authService.logout();
         this.router.navigate(['/login']);
       }
     });
   }
-
 }

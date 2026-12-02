@@ -1,0 +1,156 @@
+:host {
+  font-family: var(--font-ui);
+}
+
+.cp-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1990;
+  background: rgba(16, 24, 40, 0.45);
+  backdrop-filter: blur(2px);
+}
+
+.cp {
+  position: fixed;
+  z-index: 1991;
+  top: 12vh;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(560px, calc(100vw - 32px));
+  display: flex;
+  flex-direction: column;
+  max-height: 70vh;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--c-border);
+  background: var(--c-surface);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+  animation: cp-in 0.15s var(--ease);
+}
+
+@keyframes cp-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -6px);
+  }
+}
+
+.cp-search {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--c-border);
+
+  > i {
+    color: var(--c-text-3);
+  }
+}
+
+.cp-input {
+  flex: 1;
+  height: 56px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--c-text);
+  font-family: inherit;
+  font-size: 16px;
+
+  &::placeholder {
+    color: var(--c-text-3);
+  }
+}
+
+kbd {
+  padding: 2px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--c-border);
+  background: var(--c-surface-2);
+  color: var(--c-text-3);
+  font-family: system-ui, sans-serif;
+  font-size: 11px;
+  box-shadow: none;
+}
+
+.cp-list {
+  flex: 1;
+  list-style: none;
+  margin: 0;
+  padding: 8px;
+  overflow-y: auto;
+}
+
+.cp-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+
+  &.is-active {
+    background: var(--c-primary-50);
+
+    .cp-icon {
+      background: var(--c-primary);
+      color: #fff;
+    }
+
+    .cp-enter {
+      opacity: 1;
+    }
+  }
+}
+
+.cp-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  background: var(--c-neutral-bg);
+  color: var(--c-text-2);
+  font-size: 14px;
+}
+
+.cp-label {
+  flex: 1;
+  color: var(--c-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.cp-section {
+  color: var(--c-text-3);
+  font-size: 12px;
+}
+
+.cp-enter {
+  color: var(--c-primary);
+  font-size: 12px;
+  opacity: 0;
+  transform: rotate(90deg);
+}
+
+.cp-empty {
+  padding: 32px 12px;
+  text-align: center;
+  color: var(--c-text-3);
+  font-size: 14px;
+}
+
+.cp-foot {
+  display: flex;
+  gap: 16px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--c-border);
+  background: var(--c-surface-2);
+  color: var(--c-text-3);
+  font-size: 12px;
+
+  kbd {
+    margin-inline-end: 4px;
+  }
+}

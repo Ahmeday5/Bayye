@@ -1,0 +1,241 @@
+// نماذج وحدة طلبات (Talabat) — مطابقة لاستجابات api/TalabatAdmin (camelCase)
+
+export type StoreType = 'Restaurant' | 'Supermarket' | 'Pharmacy';
+
+export type OrderStatus =
+  | 'Pending'
+  | 'Accepted'
+  | 'Preparing'
+  | 'OutForDelivery'
+  | 'Delivered'
+  | 'Cancelled'
+  | 'Rejected';
+
+export type PaymentMethod = 'CashOnDelivery' | 'Wallet';
+
+export interface ApiResponse<T> {
+  message: string;
+  data: T;
+}
+
+export interface MessageResponse {
+  message: string;
+}
+
+export interface PagedResult<T> {
+  items: T[];
+  page: number;
+  pageSize: number;
+  totalItems: number;
+  totalPages: number;
+}
+
+export interface VendorDto {
+  id: number;
+  fullName: string;
+  phoneNumber: string;
+  email?: string;
+  isActive: boolean;
+  createdAt: string;
+  storesCount: number;
+  token?: string;
+}
+
+export interface StoreDto {
+  id: number;
+  vendorId: number;
+  vendorName?: string;
+  storeType: StoreType;
+  name: string;
+  description?: string;
+  logoUrl?: string;
+  coverUrl?: string;
+  isActive: boolean;
+  isApproved: boolean;
+  createdAt: string;
+  branchesCount: number;
+}
+
+export interface BranchDto {
+  id: number;
+  storeId: number;
+  name: string;
+  address: string;
+  phoneNumber?: string;
+  latitude: number;
+  longitude: number;
+  deliveryRadiusKm: number;
+  baseDeliveryFee: number;
+  deliveryFeePerKm: number;
+  freeDeliveryThreshold?: number | null;
+  minimumOrderAmount: number;
+  estimatedDeliveryMinutes: number;
+  openingTime?: string | null;
+  closingTime?: string | null;
+  isOpen: boolean;
+  isActive: boolean;
+}
+
+export interface StoreDetailsDto {
+  store: StoreDto;
+  branches: BranchDto[];
+}
+
+export interface OrderItemDto {
+  id: number;
+  productId: number;
+  productName: string;
+  productImageUrl?: string;
+  unitPrice: number;
+  quantity: number;
+  lineTotal: number;
+  notes?: string;
+}
+
+export interface OrderDto {
+  id: number;
+  storeId: number;
+  storeName: string;
+  storeLogoUrl?: string;
+  branchId: number;
+  branchName: string;
+  storeType: StoreType;
+  status: OrderStatus;
+  paymentMethod: PaymentMethod;
+  deliveryAddress: string;
+  deliveryLatitude: number;
+  deliveryLongitude: number;
+  distanceKm: number;
+  subTotal: number;
+  deliveryFee: number;
+  total: number;
+  notes?: string;
+  prescriptionImageUrl?: string;
+  cancellationReason?: string;
+  createdAt: string;
+  updatedAt?: string;
+  /** عميل طلبات (TalabatClient) — نوع حساب منفصل عن مشتري بيّاع */
+  clientId: number;
+  clientName?: string;
+  clientPhone?: string;
+  items: OrderItemDto[];
+}
+
+export interface TalabatAdminStatsDto {
+  vendorsCount: number;
+  pendingVendors: number;
+  storesCount: number;
+  pendingStores: number;
+  restaurantsCount: number;
+  supermarketsCount: number;
+  pharmaciesCount: number;
+  todayOrders: number;
+  monthOrders: number;
+  monthRevenue: number;
+  clientsCount: number;
+  newClientsThisMonth: number;
+}
+
+export interface VendorFilters {
+  isActive?: boolean | null;
+  search?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface StoreFilters {
+  storeType?: StoreType | '';
+  isApproved?: boolean | null;
+  vendorId?: number | null;
+  search?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface OrderFilters {
+  storeType?: StoreType | '';
+  status?: OrderStatus | '';
+  storeId?: number | null;
+  from?: string; // yyyy-MM-dd
+  to?: string; // yyyy-MM-dd (حصري)
+  page?: number;
+  pageSize?: number;
+}
+
+// ---------------- Clients (عملاء طلبات) ----------------
+
+export interface AdminClientDto {
+  id: number;
+  fullName: string;
+  phoneNumber: string;
+  email?: string;
+  walletBalance: number;
+  isActive: boolean;
+  createdAt: string;
+  lastLoginAt?: string;
+  ordersCount: number;
+}
+
+export interface ClientDto {
+  id: number;
+  fullName: string;
+  phoneNumber: string;
+  email?: string;
+  walletBalance: number;
+  isActive: boolean;
+  createdAt: string;
+}
+
+export interface AddressDto {
+  id: number;
+  label: string;
+  addressLine: string;
+  building?: string;
+  floor?: string;
+  apartment?: string;
+  landmark?: string;
+  phoneNumber?: string;
+  latitude: number;
+  longitude: number;
+  isDefault: boolean;
+  fullAddress: string;
+}
+
+export interface ClientDetailsDto {
+  client: ClientDto;
+  lastLoginAt?: string;
+  ordersCount: number;
+  totalSpent: number;
+  addresses: AddressDto[];
+}
+
+export type WalletTransactionType = 'TopUp' | 'OrderPayment' | 'Refund' | 'Adjustment';
+
+export interface WalletTransactionDto {
+  id: number;
+  type: WalletTransactionType;
+  /** موجب = إضافة للرصيد، سالب = خصم */
+  amount: number;
+  balanceAfter: number;
+  orderId?: number;
+  note?: string;
+  createdAt: string;
+}
+
+export interface ClientWalletDto {
+  balance: number;
+  transactions: PagedResult<WalletTransactionDto>;
+}
+
+export interface WalletAdjustRequest {
+  /** موجب = شحن، سالب = خصم (صفر مرفوض) */
+  amount: number;
+  note?: string;
+}
+
+export interface ClientFilters {
+  isActive?: boolean | null;
+  search?: string;
+  page?: number;
+  pageSize?: number;
+}

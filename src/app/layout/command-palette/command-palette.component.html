@@ -1,0 +1,32 @@
+@if (layout.paletteOpen()) {
+  <div class="cp-backdrop" (click)="layout.closePalette()" aria-hidden="true"></div>
+  <div class="cp" role="dialog" aria-modal="true" aria-label="بحث سريع">
+    <div class="cp-search">
+      <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+      <input #q type="text" class="cp-input" placeholder="ابحث عن صفحة... (مثال: المحلات، الموردين)"
+        role="combobox" aria-expanded="true" aria-controls="cp-list" aria-autocomplete="list"
+        [attr.aria-activedescendant]="results().length ? 'cp-opt-' + activeIndex() : null"
+        [value]="query()" (input)="onInput($event)" (keydown)="onKeydown($event)" />
+      <kbd>Esc</kbd>
+    </div>
+
+    <ul class="cp-list" id="cp-list" role="listbox" aria-label="النتائج">
+      @for (item of results(); track item.id; let i = $index) {
+        <li role="option" [id]="'cp-opt-' + i" [attr.aria-selected]="i === activeIndex()" class="cp-item"
+          [class.is-active]="i === activeIndex()" (click)="go(item.path)" (mousemove)="activeIndex.set(i)">
+          <span class="cp-icon"><i [class]="item.icon" aria-hidden="true"></i></span>
+          <span class="cp-label">{{ item.label }}</span>
+          <span class="cp-section">{{ item.parent ?? item.section }}</span>
+          <i class="fa-solid fa-arrow-turn-down cp-enter" aria-hidden="true"></i>
+        </li>
+      } @empty {
+        <li class="cp-empty">لا توجد صفحات مطابقة لـ "{{ query() }}"</li>
+      }
+    </ul>
+
+    <div class="cp-foot">
+      <span><kbd>↑</kbd><kbd>↓</kbd> للتنقل</span>
+      <span><kbd>Enter</kbd> للفتح</span>
+    </div>
+  </div>
+}

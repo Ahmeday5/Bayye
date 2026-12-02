@@ -51,11 +51,13 @@ import {
   ReferralCode,
 } from '../types/code.type';
 
+import { API_BASE_URL } from './api-config';
+
 @Injectable({
   providedIn: 'root', // جعل الخدمة متاحة لكل التطبيق
 })
 export class ApiService {
-  private baseUrl = 'http://78.89.159.126:9393/TheOneAPIBayyaa';
+  private baseUrl = API_BASE_URL;
 
   constructor(private http: HttpClient) {}
 

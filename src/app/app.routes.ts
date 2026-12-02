@@ -299,5 +299,14 @@ export const routes: Routes = [
     canActivate: [canActivate],
     data: { breadcrumb: 'إدارة اكواد الدعوة' },
   },
+  {
+    path: 'admin/talabat',
+    canActivate: [canActivate],
+    data: { breadcrumb: 'طلبات' },
+    loadChildren: () =>
+      import('./talabat-admin/talabat-admin.routes').then(
+        (m) => m.TALABAT_ADMIN_ROUTES,
+      ),
+  },
   { path: '**', redirectTo: '' }, // لو المسار غلط، ارجع للرئيسية
 ];

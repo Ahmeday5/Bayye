@@ -1,22 +1,96 @@
-<div class="container-fluid mt-3 mb-3">
-  <header class="header">
-    <div class="row d-flex justify-content-center">
-      <div class="col-md-12 logout">
-        <!-- زر تسجيل الخروج -->
-        <a (click)="logout()">
-          <i class="fa-solid fa-right-from-bracket"></i>
-          <h6>تسجيل الخروج</h6>
-        </a>
-      </div>
+<header class="topbar">
+  <button type="button" class="icon-btn menu-btn" aria-label="فتح القائمة" aria-controls="app-sidebar"
+    [attr.aria-expanded]="layout.mobileOpen()" (click)="layout.toggleSidebar()">
+    <i class="fa-solid fa-bars" aria-hidden="true"></i>
+  </button>
 
-      <div class="col-md-12 title-header" dir="rtl">
-        <!-- عرض الـ breadcrumbs -->
-        <h3>
-          <span *ngFor="let crumb of breadcrumbs; let last = last">
-            <a [routerLink]="crumb.url">{{ crumb.label }}</a>
-          </span>
-        </h3>
-      </div>
+  <div class="titles">
+    @if (trail().length) {
+      <nav aria-label="مسار الصفحة">
+        <ol class="crumbs">
+          @for (c of trail(); track c.url) {
+            <li><a [routerLink]="c.url">{{ c.label }}</a></li>
+          }
+        </ol>
+      </nav>
+    }
+    <h1 class="page-title">{{ pageTitle() }}</h1>
+  </div>
+
+  <div class="actions">
+    <!-- بحث سريع -->
+    <button type="button" class="search-trigger" (click)="layout.openPalette()" aria-label="بحث سريع">
+      <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+      <span class="search-text">انتقل إلى صفحة...</span>
+      <kbd class="search-kbd">{{ isMac ? '⌘' : 'Ctrl' }} K</kbd>
+    </button>
+
+    <!-- الإشعارات -->
+    <div class="menu-anchor">
+      <button type="button" class="icon-btn" aria-label="الإشعارات" aria-haspopup="true"
+        [attr.aria-expanded]="openMenu() === 'notifications'" (click)="toggleMenu('notifications')">
+        <i class="fa-regular fa-bell" aria-hidden="true"></i>
+        @if (notificationCount()) {
+          <span class="bell-count" aria-hidden="true">{{ notificationCount() > 9 ? '9+' : notificationCount() }}</span>
+          <span class="ui-visually-hidden">{{ notificationCount() }} عناصر بانتظارك</span>
+        }
+      </button>
+      @if (openMenu() === 'notifications') {
+        <div class="menu menu--wide" role="menu" aria-label="الإشعارات">
+          <div class="menu-head">
+            <strong>بانتظار إجراء منك</strong>
+          </div>
+          @for (n of notifications(); track n.id) {
+            <a class="notif" role="menuitem" [routerLink]="n.link" [queryParams]="n.query">
+              <span class="notif-icon"><i [class]="n.icon" aria-hidden="true"></i></span>
+              <span class="notif-body">
+                <span class="notif-title">{{ n.title }}</span>
+                <span class="notif-desc">{{ n.description }}</span>
+              </span>
+              <i class="fa-solid fa-chevron-left notif-go" aria-hidden="true"></i>
+            </a>
+          } @empty {
+            <div class="menu-empty">
+              <i class="fa-regular fa-circle-check" aria-hidden="true"></i>
+              <span>لا توجد مهام معلّقة</span>
+            </div>
+          }
+        </div>
+      }
     </div>
-  </header>
-</div>
+
+    <!-- المستخدم -->
+    <div class="menu-anchor">
+      <button type="button" class="user-btn" aria-haspopup="true" [attr.aria-expanded]="openMenu() === 'user'"
+        (click)="toggleMenu('user')">
+        <span class="avatar" aria-hidden="true">{{ user().initials }}</span>
+        <span class="user-meta">
+          <span class="user-name">{{ user().name }}</span>
+          <span class="user-role">{{ user().role }}</span>
+        </span>
+        <i class="fa-solid fa-chevron-down user-chevron" aria-hidden="true"></i>
+      </button>
+      @if (openMenu() === 'user') {
+        <div class="menu" role="menu" aria-label="حساب المستخدم">
+          <div class="menu-head">
+            <span class="avatar avatar--lg" aria-hidden="true">{{ user().initials }}</span>
+            <div class="min-w-0">
+              <strong class="d-block text-truncate">{{ user().name }}</strong>
+              <span class="menu-email ui-ltr">{{ user().email }}</span>
+            </div>
+          </div>
+          <a class="menu-item" role="menuitem" routerLink="/admins">
+            <i class="fa-solid fa-user-shield" aria-hidden="true"></i> إدارة المسؤولين
+          </a>
+          <button type="button" class="menu-item" role="menuitem" (click)="layout.toggleSidebar(); openMenu.set(null)">
+            <i class="fa-solid fa-table-columns" aria-hidden="true"></i> {{ layout.collapsed() ? 'توسيع' : 'تصغير' }} القائمة الجانبية
+          </button>
+          <div class="menu-sep"></div>
+          <button type="button" class="menu-item is-danger" role="menuitem" (click)="logout()">
+            <i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i> تسجيل الخروج
+          </button>
+        </div>
+      }
+    </div>
+  </div>
+</header>

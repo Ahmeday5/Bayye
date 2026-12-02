@@ -1,0 +1,244 @@
+<a routerLink="/admin/talabat/stores" class="ui-btn ui-btn--ghost ui-btn--sm back no-print">
+  <i class="fa-solid fa-arrow-right" aria-hidden="true"></i> كل المحلات
+</a>
+
+@if (loading() && !details()) {
+  <div class="ui-card hero">
+    <div class="hero-cover ui-skeleton"></div>
+    <div class="hero-body">
+      <span class="ui-skeleton hero-logo"></span>
+      <div class="flex-grow-1">
+        <span class="ui-skeleton" style="width: 220px; height: 22px"></span>
+        <span class="ui-skeleton mt-2" style="width: 320px"></span>
+      </div>
+    </div>
+  </div>
+} @else if (error()) {
+  <div class="ui-card">
+    <app-state-view type="error" title="تعذّر تحميل المحل" [description]="error()" (retry)="load()"></app-state-view>
+  </div>
+} @else if (store()) {
+    @let s = store()!;
+  <!-- ================= Hero ================= -->
+  <section class="ui-card hero" aria-labelledby="store-name">
+    <div class="hero-cover">
+      @if (s.coverUrl) {
+        <img [src]="s.coverUrl" alt="" class="hero-cover-img" />
+      }
+    </div>
+    <div class="hero-body">
+      @if (s.logoUrl) {
+        <img class="hero-logo" [src]="s.logoUrl" [alt]="'شعار ' + s.name" />
+      } @else {
+        <span class="hero-logo hero-logo--empty"><i class="fa-solid fa-store" aria-hidden="true"></i></span>
+      }
+
+      <div class="hero-info">
+        <div class="hero-title-row">
+          <h2 id="store-name" class="hero-title">{{ s.name }}</h2>
+          <app-store-type-chip [type]="s.storeType"></app-store-type-chip>
+          @if (s.isApproved) {
+            <span class="ui-badge tone-success">موافق عليه</span>
+          } @else {
+            <span class="ui-badge tone-warning">بانتظار الموافقة</span>
+          }
+          @if (!s.isActive) {
+            <span class="ui-badge tone-neutral">مغلق من المالك</span>
+          }
+        </div>
+        <div class="hero-meta">
+          <span><i class="fa-solid fa-user-tie" aria-hidden="true"></i>
+            <a class="ui-link" routerLink="/admin/talabat/stores" [queryParams]="{ vendorId: s.vendorId }">{{ s.vendorName || 'صاحب المحل' }}</a>
+          </span>
+          <span><i class="fa-solid fa-calendar" aria-hidden="true"></i> أُنشئ {{ s.createdAt | tDate: 'date' }}</span>
+          <span><i class="fa-solid fa-code-branch" aria-hidden="true"></i> {{ branches().length }} فرع</span>
+        </div>
+      </div>
+
+      <div class="hero-actions no-print">
+        <a class="ui-btn" routerLink="/admin/talabat/orders" [queryParams]="{ storeId: s.id }">
+          <i class="fa-solid fa-receipt" aria-hidden="true"></i> الطلبات
+        </a>
+        @if (s.isApproved) {
+          <button type="button" class="ui-btn ui-btn--danger-ghost" [disabled]="busy()" (click)="toggleApproval()">
+            <i class="fa-solid fa-ban" aria-hidden="true"></i> إلغاء الموافقة
+          </button>
+        } @else {
+          <button type="button" class="ui-btn ui-btn--success" [disabled]="busy()" (click)="toggleApproval()">
+            @if (busy()) {
+              <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+            } @else {
+              <i class="fa-solid fa-check" aria-hidden="true"></i>
+            }
+            الموافقة على المحل
+          </button>
+        }
+      </div>
+    </div>
+  </section>
+
+  @if (!s.isApproved) {
+    <div class="review-banner" role="status">
+      <i class="fa-solid fa-clipboard-check" aria-hidden="true"></i>
+      <div>
+        <strong>هذا المحل بانتظار مراجعتك.</strong>
+        راجع قائمة التحقق ونطاق التوصيل والأسعار قبل الموافقة — بعد الموافقة سيظهر للعملاء مباشرة.
+      </div>
+    </div>
+  }
+
+  <div class="layout">
+    <!-- ================= Main ================= -->
+    <div class="main">
+      <section class="ui-card" aria-labelledby="coverage-title">
+        <div class="ui-card__header">
+          <div>
+            <h3 id="coverage-title" class="ui-card__title">التغطية والفروع</h3>
+            <p class="ui-card__subtitle">اضغط على فرع لعرض نطاق توصيله على الخريطة</p>
+          </div>
+        </div>
+        <div class="ui-card__body p-0">
+          <div class="map-pad">
+            <app-talabat-map [points]="mapPoints()" [selectedId]="selectedBranchId()" height="420px"
+              emptyText="لا توجد فروع بمواقع لعرضها" (pointSelect)="selectBranch($event)"></app-talabat-map>
+          </div>
+        </div>
+      </section>
+
+      <h3 class="section-title">الفروع وأسعار التوصيل</h3>
+      @if (!branchVms().length) {
+        <div class="ui-card">
+          <app-state-view icon="fa-solid fa-code-branch" title="لا توجد فروع"
+            description="لن يظهر المحل للعملاء حتى يضيف صاحبه فرعًا واحدًا على الأقل بموقع ونطاق توصيل."></app-state-view>
+        </div>
+      } @else {
+        <div class="branches">
+          @for (vm of branchVms(); track vm.branch.id) {
+            @let b = vm.branch;
+            <article class="ui-card branch" [id]="'branch-' + b.id" [class.is-selected]="selectedBranchId() === b.id">
+              <header class="branch-head">
+                <span class="branch-num" aria-hidden="true">{{ vm.number }}</span>
+                <div class="branch-title">
+                  <h4>{{ b.name }}</h4>
+                  <p>{{ b.address }}</p>
+                </div>
+                <span class="ui-badge" [class]="'ui-badge tone-' + vm.status.tone">{{ vm.status.label }}</span>
+              </header>
+
+              <dl class="metrics">
+                <div>
+                  <dt>نطاق التوصيل</dt>
+                  <dd>{{ b.deliveryRadiusKm }} كم</dd>
+                </div>
+                <div>
+                  <dt>وقت التوصيل</dt>
+                  <dd>~{{ b.estimatedDeliveryMinutes }} دقيقة</dd>
+                </div>
+                <div>
+                  <dt>الحد الأدنى للطلب</dt>
+                  <dd>{{ b.minimumOrderAmount | egp }}</dd>
+                </div>
+                <div>
+                  <dt>مواعيد العمل</dt>
+                  <dd>{{ vm.hours }}</dd>
+                </div>
+                <div>
+                  <dt>رسوم أساسية</dt>
+                  <dd>{{ b.baseDeliveryFee | egp }}</dd>
+                </div>
+                <div>
+                  <dt>لكل كيلومتر</dt>
+                  <dd>{{ b.deliveryFeePerKm | egp }}</dd>
+                </div>
+                <div>
+                  <dt>توصيل مجاني من</dt>
+                  <dd>{{ b.freeDeliveryThreshold != null ? (b.freeDeliveryThreshold | egp) : 'غير مفعّل' }}</dd>
+                </div>
+                <div>
+                  <dt>الهاتف</dt>
+                  <dd>
+                    @if (b.phoneNumber) {
+                      <a class="ui-link ui-ltr" [href]="'tel:' + b.phoneNumber">{{ b.phoneNumber }}</a>
+                    } @else {
+                      <span class="ui-muted">—</span>
+                    }
+                  </dd>
+                </div>
+              </dl>
+
+              <footer class="branch-foot">
+                <div class="fees" aria-label="أمثلة على رسوم التوصيل">
+                  <span class="fees-label">رسوم التوصيل:</span>
+                  @for (f of vm.fees; track f.km) {
+                    <span class="fee" [class.is-out]="f.outOfRange">{{ f.km }} كم · {{ f.label }}</span>
+                  }
+                </div>
+                <div class="branch-actions no-print">
+                  <button type="button" class="ui-btn ui-btn--sm" (click)="selectBranch(b.id)"
+                    [attr.aria-pressed]="selectedBranchId() === b.id">
+                    <i class="fa-solid fa-crosshairs" aria-hidden="true"></i> على الخريطة
+                  </button>
+                  @if (vm.mapsUrl) {
+                    <a class="ui-btn ui-btn--sm ui-btn--ghost" [href]="vm.mapsUrl" target="_blank" rel="noopener">
+                      <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> Google Maps
+                    </a>
+                  }
+                </div>
+              </footer>
+            </article>
+          }
+        </div>
+      }
+    </div>
+
+    <!-- ================= Aside ================= -->
+    <aside class="aside">
+      <section class="ui-card" aria-labelledby="check-title">
+        <div class="ui-card__header">
+          <h3 id="check-title" class="ui-card__title">قائمة المراجعة</h3>
+          <span class="score" [class.has-blockers]="hasBlockers()">{{ checklistScore().passed }}/{{ checklistScore().total }}</span>
+        </div>
+        <ul class="checklist">
+          @for (c of checklist(); track c.label) {
+            <li [class]="'is-' + c.state">
+              <i aria-hidden="true" [class]="c.state === 'pass' ? 'fa-solid fa-circle-check' : c.state === 'warn' ? 'fa-solid fa-circle-exclamation' : 'fa-solid fa-circle-xmark'"></i>
+              <span class="check-label">
+                {{ c.label }}
+                <span class="ui-visually-hidden">{{ c.state === 'pass' ? '(مكتمل)' : c.state === 'warn' ? '(اختياري / تحذير)' : '(مطلوب)' }}</span>
+              </span>
+              @if (c.hint) {
+                <span class="check-hint">{{ c.hint }}</span>
+              }
+            </li>
+          }
+        </ul>
+      </section>
+
+      <section class="ui-card" aria-labelledby="about-title">
+        <div class="ui-card__header">
+          <h3 id="about-title" class="ui-card__title">عن المحل</h3>
+        </div>
+        <div class="ui-card__body">
+          <dl class="ui-dl">
+            <div>
+              <dt>الوصف</dt>
+              <dd class="fw-normal">{{ s.description || 'لا يوجد وصف' }}</dd>
+            </div>
+            <div>
+              <dt>رقم المحل</dt>
+              <dd class="ui-ltr">#{{ s.id }}</dd>
+            </div>
+            <div>
+              <dt>صاحب المحل</dt>
+              <dd>{{ s.vendorName || '—' }}</dd>
+            </div>
+            <div>
+              <dt>تاريخ الإنشاء</dt>
+              <dd>{{ s.createdAt | tDate }}</dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+    </aside>
+  </div>
+}

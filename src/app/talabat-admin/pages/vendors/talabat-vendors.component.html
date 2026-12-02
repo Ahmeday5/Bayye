@@ -1,0 +1,116 @@
+<section class="ui-card" aria-label="أصحاب المحلات">
+  <div class="ui-toolbar">
+    <div class="ui-field ui-toolbar__grow">
+      <span class="ui-label">بحث</span>
+      <app-search-input placeholder="اسم صاحب المحل أو رقم الموبايل" [value]="list.filters().search"
+        (search)="list.patch({ search: $event })"></app-search-input>
+    </div>
+    <div class="ui-field">
+      <span class="ui-label">الحالة</span>
+      <div class="ui-segmented" role="radiogroup" aria-label="حالة الحساب">
+        @for (o of statusOptions; track o.label) {
+          <button type="button" role="radio" [class.is-active]="list.filters().isActive === o.value"
+            [attr.aria-checked]="list.filters().isActive === o.value" (click)="list.patch({ isActive: o.value })">
+            {{ o.label }}
+          </button>
+        }
+      </div>
+    </div>
+  </div>
+
+  <div class="ui-table-wrap">
+    @if (list.refreshing()) {
+      <div class="ui-progress" aria-hidden="true"></div>
+    }
+
+    @if (list.initialLoading()) {
+      <app-table-skeleton [cols]="5"></app-table-skeleton>
+    } @else if (list.status() === 'error' && !list.result()) {
+      <app-state-view type="error" title="تعذّر تحميل البيانات" [description]="list.error()" (retry)="list.reload()"></app-state-view>
+    } @else if (list.isEmpty()) {
+      <app-state-view icon="fa-solid fa-user-slash"
+        [title]="list.hasActiveFilters() ? 'لا توجد نتائج مطابقة' : 'لا يوجد أصحاب محلات بعد'"
+        [description]="list.hasActiveFilters() ? 'جرّب تغيير كلمة البحث أو الفلتر.' : 'سيظهر هنا أصحاب المحلات بمجرد تسجيلهم من التطبيق.'">
+        @if (list.hasActiveFilters()) {
+          <button type="button" class="ui-btn ui-btn--sm" (click)="list.reset()">مسح الفلاتر</button>
+        }
+      </app-state-view>
+    } @else if (list.result()) {
+    @let r = list.result()!;
+      <table class="ui-table">
+        <thead>
+          <tr>
+            <th scope="col">صاحب المحل</th>
+            <th scope="col">الموبايل</th>
+            <th scope="col">المحلات</th>
+            <th scope="col">تاريخ التسجيل</th>
+            <th scope="col">الحالة</th>
+            <th scope="col" class="is-actions"><span class="ui-visually-hidden">إجراءات</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (v of r.items; track v.id) {
+            <tr>
+              <td>
+                <div class="ui-entity">
+                  <span class="ui-entity__media ui-entity__media--round" aria-hidden="true">{{ initials(v.fullName) }}</span>
+                  <div class="min-w-0">
+                    <div class="ui-entity__title">{{ v.fullName }}</div>
+                    <div class="ui-entity__meta">{{ v.email || 'بدون بريد إلكتروني' }}</div>
+                  </div>
+                </div>
+              </td>
+              <td><a class="ui-link ui-ltr" [href]="'tel:' + v.phoneNumber">{{ v.phoneNumber }}</a></td>
+              <td>
+                @if (v.storesCount > 0) {
+                  <a class="ui-link" routerLink="/admin/talabat/stores" [queryParams]="{ vendorId: v.id }">
+                    {{ v.storesCount }} {{ v.storesCount === 1 ? 'محل' : 'محلات' }}
+                  </a>
+                } @else {
+                  <span class="ui-muted">لا يوجد</span>
+                }
+              </td>
+              <td>
+                <div class="ui-strong">{{ v.createdAt | tDate: 'date' }}</div>
+                <div class="ui-entity__meta">{{ v.createdAt | tDate: 'relative' }}</div>
+              </td>
+              <td>
+                @if (v.isActive) {
+                  <span class="ui-badge tone-success">مفعّل</span>
+                } @else {
+                  <span class="ui-badge tone-warning">بانتظار التفعيل</span>
+                }
+              </td>
+              <td class="is-actions">
+                @if (v.isActive) {
+                  <button type="button" class="ui-btn ui-btn--sm ui-btn--danger-ghost" [disabled]="busyId() === v.id"
+                    (click)="toggleActive(v)">
+                    @if (busyId() === v.id) {
+                      <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                    }
+                    إيقاف
+                  </button>
+                } @else {
+                  <button type="button" class="ui-btn ui-btn--sm ui-btn--success" [disabled]="busyId() === v.id"
+                    (click)="toggleActive(v)">
+                    @if (busyId() === v.id) {
+                      <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                    } @else {
+                      <i class="fa-solid fa-check" aria-hidden="true"></i>
+                    }
+                    تفعيل
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+
+  @if (list.result(); as r) {
+    <app-pager [page]="r.page" [pageSize]="r.pageSize" [total]="r.totalItems" [totalPages]="r.totalPages"
+      (pageChange)="list.goToPage($event)"></app-pager>
+  }
+</section>
