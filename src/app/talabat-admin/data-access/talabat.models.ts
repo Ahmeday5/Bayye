@@ -1,6 +1,5 @@
-// نماذج وحدة طلبات (Talabat) — مطابقة لاستجابات api/TalabatAdmin (camelCase)
-
-export type StoreType = 'Restaurant' | 'Supermarket' | 'Pharmacy';
+// نماذج وحدة طلبات (Talabat) — مطابقة لاستجابات api/TalabatAdmin و api/Dashboard/talabat (camelCase)
+// أنواع المحلات بقت أقسام ديناميكية (MainCategory / SubCategory) — ممنوع تثبيت أي id أو اسم في الكود.
 
 export type OrderStatus =
   | 'Pending'
@@ -41,11 +40,101 @@ export interface VendorDto {
   token?: string;
 }
 
+// ---------------- Categories (الأقسام) ----------------
+
+export interface SubCategoryRefDto {
+  id: number;
+  nameAr: string;
+  nameEn: string;
+}
+
+export interface SubCategoryDto {
+  id: number;
+  mainCategoryId: number;
+  nameAr: string;
+  nameEn: string;
+  imageUrl?: string;
+  sortOrder: number;
+  isActive: boolean;
+  /** في endpoints الأدمن فقط */
+  storesCount?: number;
+}
+
+export interface MainCategoryDto {
+  id: number;
+  nameAr: string;
+  nameEn: string;
+  imageUrl?: string;
+  sortOrder: number;
+  isActive: boolean;
+  /** فورم المنتج: قسم بيانات الأكل */
+  hasFoodDetails: boolean;
+  /** فورم المنتج: قسم بيانات المنتجات (ماركة/وحدة/باركود) */
+  hasRetailDetails: boolean;
+  /** فورم المنتج: قسم بيانات الأدوية */
+  hasPharmacyDetails: boolean;
+  /** المنتجات ليها مخزون و StockQuantity مطلوب */
+  trackStock: boolean;
+  /** في endpoints الأدمن فقط */
+  storesCount?: number;
+  subCategories: SubCategoryDto[];
+}
+
+/** حقول فورم القسم الرئيسي (multipart) — Image اختياري؛ في التعديل لو مش متبعت الصورة الحالية بتفضل */
+export interface MainCategoryForm {
+  nameAr: string;
+  nameEn: string;
+  sortOrder: number;
+  isActive: boolean;
+  hasFoodDetails: boolean;
+  hasRetailDetails: boolean;
+  hasPharmacyDetails: boolean;
+  trackStock: boolean;
+  image?: File | null;
+}
+
+export interface SubCategoryForm {
+  nameAr: string;
+  nameEn: string;
+  sortOrder: number;
+  isActive: boolean;
+  image?: File | null;
+}
+
+export interface StoresByCategoryDto {
+  mainCategoryId: number;
+  nameAr: string;
+  storesCount: number;
+}
+
+// ---------------- Banners (البانرات) ----------------
+
+export interface BannerDto {
+  id: number;
+  title: string;
+  imageUrl: string;
+  sortOrder: number;
+  isActive: boolean;
+  createdAt: string;
+}
+
+/** Image مطلوب في الإنشاء، واختياري في التعديل (لو مش متبعت الصورة الحالية بتفضل) */
+export interface BannerForm {
+  title: string;
+  sortOrder: number;
+  isActive: boolean;
+  image?: File | null;
+}
+
+// ---------------- Stores ----------------
+
 export interface StoreDto {
   id: number;
   vendorId: number;
   vendorName?: string;
-  storeType: StoreType;
+  mainCategoryId: number;
+  mainCategoryName?: string;
+  subCategories: SubCategoryRefDto[];
   name: string;
   description?: string;
   logoUrl?: string;
@@ -99,7 +188,8 @@ export interface OrderDto {
   storeLogoUrl?: string;
   branchId: number;
   branchName: string;
-  storeType: StoreType;
+  mainCategoryId: number;
+  mainCategoryName?: string;
   status: OrderStatus;
   paymentMethod: PaymentMethod;
   deliveryAddress: string;
@@ -126,9 +216,7 @@ export interface TalabatAdminStatsDto {
   pendingVendors: number;
   storesCount: number;
   pendingStores: number;
-  restaurantsCount: number;
-  supermarketsCount: number;
-  pharmaciesCount: number;
+  storesByCategory: StoresByCategoryDto[];
   todayOrders: number;
   monthOrders: number;
   monthRevenue: number;
@@ -144,7 +232,8 @@ export interface VendorFilters {
 }
 
 export interface StoreFilters {
-  storeType?: StoreType | '';
+  mainCategoryId?: number | null;
+  subCategoryId?: number | null;
   isApproved?: boolean | null;
   vendorId?: number | null;
   search?: string;
@@ -153,7 +242,7 @@ export interface StoreFilters {
 }
 
 export interface OrderFilters {
-  storeType?: StoreType | '';
+  mainCategoryId?: number | null;
   status?: OrderStatus | '';
   storeId?: number | null;
   from?: string; // yyyy-MM-dd

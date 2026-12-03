@@ -1,0 +1,94 @@
+<div class="backdrop" (click)="close()" aria-hidden="true"></div>
+<form class="dialog ui-scope" [style.--dialog-w]="isMain() ? '620px' : '500px'" role="dialog" aria-modal="true"
+  aria-labelledby="cat-title" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <header class="head">
+    <div>
+      <h2 id="cat-title" class="title">{{ titleText() }}</h2>
+      <p class="sub">{{ subtitle() }}</p>
+    </div>
+    <button type="button" class="ui-btn ui-btn--ghost ui-btn--icon" aria-label="إغلاق" (click)="close()">
+      <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+    </button>
+  </header>
+
+  <div class="body">
+    <div class="top">
+      <div class="img-col">
+        <span class="ui-label">الصورة <span class="ui-muted">(اختياري)</span></span>
+        <app-image-picker [currentUrl]="currentImage()" aspect="1 / 1" label="صورة القسم"
+          (fileChange)="image.set($event)"></app-image-picker>
+      </div>
+
+      <div class="fields">
+        <div class="ui-field">
+          <label class="ui-label" for="cat-ar">الاسم بالعربي</label>
+          <input #nameInput id="cat-ar" class="ui-input" formControlName="nameAr" maxlength="150"
+            [attr.aria-invalid]="invalid('nameAr')" placeholder="مثال: مطاعم" />
+          <div class="field-err" aria-live="polite">
+            @if (invalid('nameAr')) { أدخل الاسم بالعربي }
+          </div>
+        </div>
+        <div class="ui-field">
+          <label class="ui-label" for="cat-en">الاسم بالإنجليزي</label>
+          <input id="cat-en" class="ui-input ltr-input" dir="ltr" formControlName="nameEn" maxlength="150"
+            [attr.aria-invalid]="invalid('nameEn')" placeholder="e.g. Restaurants" />
+          <div class="field-err" aria-live="polite">
+            @if (invalid('nameEn')) { أدخل الاسم بالإنجليزي }
+          </div>
+        </div>
+        <div class="ui-field">
+          <label class="ui-label" for="cat-order">الترتيب <span class="ui-muted">(الأصغر يظهر أولًا)</span></label>
+          <input id="cat-order" type="number" min="0" max="10000" step="1" inputmode="numeric" class="ui-input ltr-input"
+            formControlName="sortOrder" [attr.aria-invalid]="invalid('sortOrder')" />
+          <div class="field-err" aria-live="polite">
+            @if (invalid('sortOrder')) { رقم صحيح من 0 إلى 10000 }
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <label class="switch-row">
+      <input type="checkbox" role="switch" class="switch-input" formControlName="isActive" />
+      <span class="switch-text">مفعّل</span>
+      <span class="hint">{{ isMain() ? 'القسم الموقوف بيختفي من التطبيق ومحلاته كمان' : 'القسم الموقوف مش بيظهر لأصحاب المحلات' }}</span>
+    </label>
+
+    @if (isMain()) {
+      <fieldset class="flags">
+        <legend class="ui-label">بيانات المنتجات في هذا القسم</legend>
+        @for (f of flags; track f.key) {
+          <label class="switch-row">
+            <input type="checkbox" role="switch" class="switch-input" [formControl]="flagControl(f.key)" />
+            <i [class]="f.icon" aria-hidden="true"></i>
+            <span class="switch-text">{{ f.label }}</span>
+          </label>
+        }
+        <div class="warn-box" [class.is-strong]="flagsChanged()" role="note">
+          <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+          <span>
+            تغيير الاختيارات دي بيغيّر فورم المنتجات لكل المحلات في القسم ده.
+            @if (flagsChanged() && (target().item?.storesCount ?? 0) > 0) {
+              <strong>القسم عليه {{ target().item?.storesCount }} محل.</strong>
+            }
+          </span>
+        </div>
+      </fieldset>
+    }
+
+    @if (serverError()) {
+      <div class="server-err" role="alert">
+        <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i> <span>{{ serverError() }}</span>
+      </div>
+    }
+  </div>
+
+  <footer class="foot">
+    <button type="button" class="ui-btn" (click)="close()" [disabled]="submitting()">إلغاء</button>
+    <button type="submit" class="ui-btn ui-btn--primary" [disabled]="submitting()">
+      @if (submitting()) {
+        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+      }
+      {{ isEdit() ? 'حفظ التعديلات' : 'إضافة' }}
+    </button>
+  </footer>
+</form>

@@ -6,11 +6,27 @@
         (search)="list.patch({ search: $event })"></app-search-input>
     </div>
     <div class="ui-field">
-      <label class="ui-label" for="st-type">النوع</label>
-      <select id="st-type" class="ui-select" [value]="list.filters().storeType" (change)="onTypeChange($event)">
-        <option value="">كل الأنواع</option>
-        @for (t of storeTypes; track t) {
-          <option [value]="t" [selected]="list.filters().storeType === t">{{ typeMeta[t].label }}</option>
+      <label class="ui-label" for="st-main">القسم الرئيسي</label>
+      <select id="st-main" class="ui-select" (change)="onMainCategoryChange($event)">
+        <option value="" [selected]="!list.filters().mainCategoryId">كل الأقسام</option>
+        @for (m of categories.sorted(); track m.id) {
+          <option [value]="m.id" [selected]="list.filters().mainCategoryId === m.id">
+            {{ m.nameAr }}{{ m.isActive ? '' : ' (موقوف)' }}
+          </option>
+        }
+      </select>
+    </div>
+    <div class="ui-field">
+      <label class="ui-label" for="st-sub">القسم الفرعي</label>
+      <select id="st-sub" class="ui-select" (change)="onSubCategoryChange($event)"
+        [disabled]="!list.filters().mainCategoryId || !subOptions().length">
+        <option value="" [selected]="!list.filters().subCategoryId">
+          {{ !list.filters().mainCategoryId ? 'اختر القسم الرئيسي أولًا' : subOptions().length ? 'كل الأقسام الفرعية' : 'لا توجد أقسام فرعية' }}
+        </option>
+        @for (sc of subOptions(); track sc.id) {
+          <option [value]="sc.id" [selected]="list.filters().subCategoryId === sc.id">
+            {{ sc.nameAr }}{{ sc.isActive ? '' : ' (موقوف)' }}
+          </option>
         }
       </select>
     </div>
@@ -41,7 +57,7 @@
     }
 
     @if (list.initialLoading()) {
-      <app-table-skeleton [cols]="6"></app-table-skeleton>
+      <app-table-skeleton [cols]="7"></app-table-skeleton>
     } @else if (list.status() === 'error' && !list.result()) {
       <app-state-view type="error" title="تعذّر تحميل البيانات" [description]="list.error()" (retry)="list.reload()"></app-state-view>
     } @else if (list.isEmpty()) {
@@ -58,7 +74,7 @@
         <thead>
           <tr>
             <th scope="col">المحل</th>
-            <th scope="col">النوع</th>
+            <th scope="col">القسم</th>
             <th scope="col">صاحب المحل</th>
             <th scope="col">الفروع</th>
             <th scope="col">الحالة</th>
@@ -83,7 +99,8 @@
                   </div>
                 </div>
               </td>
-              <td><app-store-type-chip [type]="s.storeType"></app-store-type-chip></td>
+              <td><app-category-chip [id]="s.mainCategoryId" [name]="s.mainCategoryName" [color]="colorOf(s.mainCategoryId)"
+                  [subs]="s.subCategories"></app-category-chip></td>
               <td>{{ s.vendorName || '—' }}</td>
               <td>
                 @if (s.branchesCount === 0) {

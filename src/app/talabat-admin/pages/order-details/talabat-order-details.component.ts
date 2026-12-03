@@ -6,7 +6,7 @@ import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { extractErrorMessage } from '../../../shared/utils/http-error';
 import { TalabatAdminService } from '../../data-access/talabat-admin.service';
 import { OrderDto } from '../../data-access/talabat.models';
-import { OrderStatusBadgeComponent, PaymentMethodComponent, StoreTypeChipComponent } from '../../ui/status-badges';
+import { CategoryChipComponent, OrderStatusBadgeComponent, PaymentMethodComponent } from '../../ui/status-badges';
 import { MapPoint, TalabatMapComponent } from '../../ui/talabat-map/talabat-map.component';
 import { googleMapsUrl, hasValidLocation } from '../../utils/talabat-format';
 import { ORDER_FLOW, ORDER_STATUS_META, TERMINAL_FAILURE } from '../../utils/talabat-labels';
@@ -29,7 +29,7 @@ interface Step {
     TalabatMapComponent,
     OrderStatusBadgeComponent,
     PaymentMethodComponent,
-    StoreTypeChipComponent,
+    CategoryChipComponent,
     EgpPipe,
     TalabatDatePipe,
   ],

@@ -4,16 +4,15 @@ import { StateViewComponent } from '../../../shared/ui/state-view/state-view.com
 import { extractErrorMessage } from '../../../shared/utils/http-error';
 import { TalabatAdminService } from '../../data-access/talabat-admin.service';
 import { TalabatOverviewStore } from '../../data-access/talabat-overview.store';
-import { OrderDto, StoreType } from '../../data-access/talabat.models';
+import { OrderDto } from '../../data-access/talabat.models';
 import { OrderStatusBadgeComponent } from '../../ui/status-badges';
-import { STORE_TYPE_META, STORE_TYPES } from '../../utils/talabat-labels';
+import { categoryColor } from '../../utils/talabat-labels';
 import { formatDate } from '../../utils/talabat-format';
 import { AmountPipe, EgpPipe, IntPipe, TalabatDatePipe } from '../../utils/talabat.pipes';
 
 interface TypeShare {
-  type: StoreType;
+  mainCategoryId: number;
   label: string;
-  icon: string;
   color: string;
   count: number;
   share: number;
@@ -39,20 +38,18 @@ export class TalabatOverviewComponent implements OnInit {
   readonly typeShares = computed<TypeShare[]>(() => {
     const s = this.stats();
     if (!s) return [];
-    const counts: Record<StoreType, number> = {
-      Restaurant: s.restaurantsCount,
-      Supermarket: s.supermarketsCount,
-      Pharmacy: s.pharmaciesCount,
-    };
-    const total = STORE_TYPES.reduce((sum, t) => sum + counts[t], 0);
-    return STORE_TYPES.map((type) => ({
-      type,
-      label: STORE_TYPE_META[type].plural,
-      icon: STORE_TYPE_META[type].icon,
-      color: STORE_TYPE_META[type].color,
-      count: counts[type],
-      share: total ? Math.round((counts[type] / total) * 1000) / 10 : 0,
-    }));
+    const rows = s.storesByCategory ?? [];
+    const total = rows.reduce((sum, r) => sum + r.storesCount, 0);
+    // اللون بترتيب القسم زي ما راجع من السيرفر، والعرض من الأكبر للأصغر
+    return rows
+      .map((r, i) => ({
+        mainCategoryId: r.mainCategoryId,
+        label: r.nameAr,
+        color: categoryColor(i),
+        count: r.storesCount,
+        share: total ? Math.round((r.storesCount / total) * 1000) / 10 : 0,
+      }))
+      .sort((a, b) => b.count - a.count);
   });
 
   readonly avgOrderValue = computed(() => {

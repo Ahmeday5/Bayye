@@ -374,3 +374,10 @@
     padding: 0 16px 16px;
   }
 }
+
+.sub-chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  justify-content: flex-end;
+}

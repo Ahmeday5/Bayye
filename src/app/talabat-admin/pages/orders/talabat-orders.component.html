@@ -14,11 +14,13 @@
 
   <div class="ui-toolbar">
     <div class="ui-field">
-      <label class="ui-label" for="o-type">نوع المحل</label>
-      <select id="o-type" class="ui-select" (change)="onTypeChange($event)">
-        <option value="" [selected]="!list.filters().storeType">كل الأنواع</option>
-        @for (t of storeTypes; track t) {
-          <option [value]="t" [selected]="list.filters().storeType === t">{{ typeMeta[t].label }}</option>
+      <label class="ui-label" for="o-main">القسم الرئيسي</label>
+      <select id="o-main" class="ui-select" (change)="onMainCategoryChange($event)">
+        <option value="" [selected]="!list.filters().mainCategoryId">كل الأقسام</option>
+        @for (m of categories.sorted(); track m.id) {
+          <option [value]="m.id" [selected]="list.filters().mainCategoryId === m.id">
+            {{ m.nameAr }}{{ m.isActive ? '' : ' (موقوف)' }}
+          </option>
         }
       </select>
     </div>
@@ -106,7 +108,7 @@
                   }
                   <div class="min-w-0">
                     <div class="ui-entity__title">{{ o.storeName }}</div>
-                    <div class="ui-entity__meta">{{ o.branchName }} · {{ typeMeta[o.storeType].label }}</div>
+                    <div class="ui-entity__meta">{{ o.branchName }}@if (o.mainCategoryName) { · {{ o.mainCategoryName }}}</div>
                   </div>
                 </div>
               </td>

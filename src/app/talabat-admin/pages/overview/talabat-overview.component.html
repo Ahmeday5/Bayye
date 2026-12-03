@@ -108,14 +108,14 @@
       <section class="ui-card" aria-labelledby="dist-title">
         <div class="ui-card__header">
           <div>
-            <h2 id="dist-title" class="ui-card__title">توزيع المحلات حسب النوع</h2>
+            <h2 id="dist-title" class="ui-card__title">توزيع المحلات حسب القسم</h2>
             <p class="ui-card__subtitle">{{ typesTotal() | int }} محل</p>
           </div>
         </div>
         <div class="ui-card__body">
           @if (typesTotal() > 0) {
             <div class="seg-bar" role="img" [attr.aria-label]="sharesLabel()">
-              @for (t of typeShares(); track t.type) {
+              @for (t of typeShares(); track t.mainCategoryId) {
                 @if (t.count > 0) {
                   <span class="seg" [style.flex-grow]="t.count" [style.background]="t.color"
                     [title]="t.label + ': ' + t.count + ' (' + t.share + '٪)'"></span>
@@ -123,11 +123,11 @@
               }
             </div>
             <ul class="legend">
-              @for (t of typeShares(); track t.type) {
+              @for (t of typeShares(); track t.mainCategoryId) {
                 <li>
-                  <a class="legend-row" routerLink="/admin/talabat/stores" [queryParams]="{ storeType: t.type }">
+                  <a class="legend-row" routerLink="/admin/talabat/stores" [queryParams]="{ mainCategoryId: t.mainCategoryId }">
                     <span class="legend-swatch" [style.background]="t.color"></span>
-                    <i [class]="t.icon" class="legend-icon" aria-hidden="true"></i>
+                    <i class="fa-solid fa-layer-group legend-icon" aria-hidden="true"></i>
                     <span class="legend-name">{{ t.label }}</span>
                     <span class="legend-count">{{ t.count | int }}</span>
                     <span class="legend-share">{{ t.share }}٪</span>

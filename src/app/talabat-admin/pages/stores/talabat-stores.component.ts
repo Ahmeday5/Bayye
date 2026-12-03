@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { ConfirmService } from '../../../shared/ui/confirm-dialog/confirm.service';
 import { PagerComponent } from '../../../shared/ui/pager/pager.component';
@@ -7,16 +7,18 @@ import { StateViewComponent } from '../../../shared/ui/state-view/state-view.com
 import { TableSkeletonComponent } from '../../../shared/ui/table-skeleton/table-skeleton.component';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { extractErrorMessage } from '../../../shared/utils/http-error';
-import { createPagedList, readBool, readEnum, readPositiveInt } from '../../../shared/utils/paged-list';
+import { createPagedList, readBool, readPositiveInt } from '../../../shared/utils/paged-list';
 import { TalabatAdminService } from '../../data-access/talabat-admin.service';
 import { TalabatOverviewStore } from '../../data-access/talabat-overview.store';
-import { StoreDto, StoreType } from '../../data-access/talabat.models';
-import { StoreTypeChipComponent } from '../../ui/status-badges';
-import { STORE_TYPE_META, STORE_TYPES } from '../../utils/talabat-labels';
+import { TalabatCategoriesStore } from '../../data-access/talabat-categories.store';
+import { StoreDto } from '../../data-access/talabat.models';
+import { CategoryChipComponent } from '../../ui/status-badges';
+import { categoryColor } from '../../utils/talabat-labels';
 import { TalabatDatePipe } from '../../utils/talabat.pipes';
 
 interface StoreFilters {
-  storeType: StoreType | '';
+  mainCategoryId: number | null;
+  subCategoryId: number | null;
   isApproved: boolean | null;
   vendorId: number | null;
   search: string;
@@ -34,7 +36,7 @@ const PAGE_SIZE = 20;
     SearchInputComponent,
     StateViewComponent,
     TableSkeletonComponent,
-    StoreTypeChipComponent,
+    CategoryChipComponent,
     TalabatDatePipe,
   ],
   templateUrl: './talabat-stores.component.html',
@@ -45,16 +47,15 @@ const PAGE_SIZE = 20;
     `,
   ],
 })
-export class TalabatStoresComponent {
+export class TalabatStoresComponent implements OnInit {
   private readonly api = inject(TalabatAdminService);
   private readonly overview = inject(TalabatOverviewStore);
   private readonly confirm = inject(ConfirmService);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
+  readonly categories = inject(TalabatCategoriesStore);
 
   readonly pageSize = PAGE_SIZE;
-  readonly storeTypes = STORE_TYPES;
-  readonly typeMeta = STORE_TYPE_META;
   readonly busyId = signal<number | null>(null);
 
   readonly approvalOptions: { value: boolean | null; label: string }[] = [
@@ -65,7 +66,8 @@ export class TalabatStoresComponent {
 
   readonly list = createPagedList<StoreFilters, StoreDto>({
     parse: (q) => ({
-      storeType: readEnum(q, 'storeType', STORE_TYPES),
+      mainCategoryId: readPositiveInt(q, 'mainCategoryId'),
+      subCategoryId: readPositiveInt(q, 'subCategoryId'),
       isApproved: readBool(q, 'isApproved'),
       vendorId: readPositiveInt(q, 'vendorId'),
       search: q.get('search') ?? '',
@@ -74,8 +76,26 @@ export class TalabatStoresComponent {
     errorMessage: 'تعذّر تحميل المحلات',
   });
 
-  onTypeChange(event: Event): void {
-    this.list.patch({ storeType: (event.target as HTMLSelectElement).value as StoreType | '' });
+  /** الأقسام الفرعية للقسم الرئيسي المختار في الفلتر */
+  readonly subOptions = computed(() => this.categories.subCategoriesOf(this.list.filters().mainCategoryId));
+
+  ngOnInit(): void {
+    this.categories.ensureLoaded();
+  }
+
+  /** تغيير القسم الرئيسي بيمسح فلتر القسم الفرعي */
+  onMainCategoryChange(event: Event): void {
+    const v = Number((event.target as HTMLSelectElement).value);
+    this.list.patch({ mainCategoryId: v > 0 ? v : null, subCategoryId: null });
+  }
+
+  onSubCategoryChange(event: Event): void {
+    const v = Number((event.target as HTMLSelectElement).value);
+    this.list.patch({ subCategoryId: v > 0 ? v : null });
+  }
+
+  colorOf(mainCategoryId: number): string {
+    return categoryColor(this.categories.sorted().findIndex((m) => m.id === mainCategoryId));
   }
 
   open(store: StoreDto): void {

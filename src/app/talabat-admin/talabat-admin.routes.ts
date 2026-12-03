@@ -35,6 +35,17 @@ export const TALABAT_ADMIN_ROUTES: Routes = [
         ],
       },
       {
+        path: 'categories',
+        data: { breadcrumb: 'الأقسام' },
+        loadComponent: () =>
+          import('./pages/categories/talabat-categories.component').then((m) => m.TalabatCategoriesComponent),
+      },
+      {
+        path: 'banners',
+        data: { breadcrumb: 'البانرات' },
+        loadComponent: () => import('./pages/banners/talabat-banners.component').then((m) => m.TalabatBannersComponent),
+      },
+      {
         path: 'clients',
         data: { breadcrumb: 'العملاء' },
         children: [

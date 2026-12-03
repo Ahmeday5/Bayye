@@ -1,0 +1,216 @@
+<section class="ui-card" aria-label="الأقسام">
+  <div class="ui-toolbar">
+    <div class="ui-field ui-toolbar__grow">
+      <label class="ui-label" for="cat-search">بحث</label>
+      <input id="cat-search" type="search" class="ui-input" placeholder="اسم القسم الرئيسي أو الفرعي (عربي / إنجليزي)"
+        [value]="search()" (input)="onSearch($event)" />
+    </div>
+    <div class="ui-field">
+      <span class="ui-label">الحالة</span>
+      <div class="ui-segmented" role="radiogroup" aria-label="حالة القسم">
+        @for (o of statusOptions; track o.value) {
+          <button type="button" role="radio" [class.is-active]="status() === o.value"
+            [attr.aria-checked]="status() === o.value" (click)="status.set(o.value)">{{ o.label }}</button>
+        }
+      </div>
+    </div>
+    <button type="button" class="ui-btn ui-btn--primary add-btn" (click)="addMain()">
+      <i class="fa-solid fa-plus" aria-hidden="true"></i> قسم رئيسي
+    </button>
+  </div>
+
+  @if (store.items()) {
+    <p class="summary">
+      {{ summary().main | int }} قسم رئيسي · {{ summary().subs | int }} قسم فرعي
+      @if (summary().inactive) {
+        · <span class="ui-badge tone-neutral">{{ summary().inactive }} موقوف</span>
+      }
+    </p>
+  }
+
+  <div class="ui-table-wrap">
+    @if (store.loading() && store.items()) {
+      <div class="ui-progress" aria-hidden="true"></div>
+    }
+
+    @if (store.items() === null && !store.error()) {
+      <app-table-skeleton [cols]="7"></app-table-skeleton>
+    } @else if (store.error() && !store.items()) {
+      <app-state-view type="error" title="تعذّر تحميل الأقسام" [description]="store.error()" (retry)="store.refresh()"></app-state-view>
+    } @else if (!rows().length) {
+      <app-state-view icon="fa-solid fa-layer-group"
+        [title]="hasFilters() ? 'لا توجد أقسام مطابقة' : 'لا توجد أقسام بعد'"
+        [description]="hasFilters() ? 'جرّب تغيير البحث أو الفلتر.' : 'أضف أول قسم رئيسي (مثال: مطاعم، سوبر ماركت، صيدليات).'">
+        @if (hasFilters()) {
+          <button type="button" class="ui-btn ui-btn--sm" (click)="clearFilters()">مسح الفلاتر</button>
+        } @else {
+          <button type="button" class="ui-btn ui-btn--sm ui-btn--primary" (click)="addMain()">إضافة قسم رئيسي</button>
+        }
+      </app-state-view>
+    } @else {
+      <table class="ui-table">
+        <thead>
+          <tr>
+            <th scope="col" class="col-expand"><span class="ui-visually-hidden">توسيع</span></th>
+            <th scope="col">القسم</th>
+            <th scope="col" class="is-num">الترتيب</th>
+            <th scope="col" class="is-num">المحلات</th>
+            <th scope="col">بيانات المنتجات</th>
+            <th scope="col">الحالة</th>
+            <th scope="col" class="is-actions"><span class="ui-visually-hidden">إجراءات</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of rows(); track row.m.id) {
+            @let m = row.m;
+            @let open = isExpanded(m.id);
+            <tr class="main-row" [class.is-open]="open" [class.is-off]="!m.isActive">
+              <td class="col-expand">
+                <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm ui-btn--icon" (click)="toggleExpand(m.id)"
+                  [attr.aria-expanded]="open" [attr.aria-controls]="'subs-' + m.id"
+                  [attr.aria-label]="(open ? 'إخفاء' : 'عرض') + ' الأقسام الفرعية لـ ' + m.nameAr">
+                  <i class="fa-solid fa-chevron-left chev" aria-hidden="true"></i>
+                </button>
+              </td>
+              <td>
+                <div class="ui-entity">
+                  @if (m.imageUrl) {
+                    <img class="ui-entity__media" [src]="m.imageUrl" alt="" loading="lazy" />
+                  } @else {
+                    <span class="ui-entity__media"><i class="fa-solid fa-layer-group" [style.color]="row.color" aria-hidden="true"></i></span>
+                  }
+                  <div class="min-w-0">
+                    <div class="ui-entity__title">
+                      <span class="swatch" [style.background]="row.color" aria-hidden="true"></span>
+                      {{ m.nameAr }}
+                    </div>
+                    <div class="ui-entity__meta" dir="ltr">{{ m.nameEn }}</div>
+                    <button type="button" class="link-btn" (click)="toggleExpand(m.id)">
+                      {{ m.subCategories.length ? m.subCategories.length + ' قسم فرعي' : 'لا توجد أقسام فرعية' }}
+                    </button>
+                  </div>
+                </div>
+              </td>
+              <td class="is-num ui-ltr">{{ m.sortOrder }}</td>
+              <td class="is-num">
+                @if (m.storesCount) {
+                  <a class="ui-link ui-strong" routerLink="/admin/talabat/stores" [queryParams]="{ mainCategoryId: m.id }"
+                    [title]="'عرض محلات ' + m.nameAr">{{ m.storesCount | int }}</a>
+                } @else {
+                  <span class="ui-muted">0</span>
+                }
+              </td>
+              <td>
+                <div class="flag-list">
+                  @for (f of activeFlags(m); track f.key) {
+                    <span class="ui-badge ui-badge--plain tone-info" [title]="f.label">
+                      <i [class]="f.icon" aria-hidden="true"></i> {{ f.short }}
+                    </span>
+                  } @empty {
+                    <span class="ui-muted small">أساسية فقط</span>
+                  }
+                </div>
+              </td>
+              <td>
+                <app-active-switch [checked]="m.isActive" [busy]="busyKey() === 'main-' + m.id"
+                  [label]="'تفعيل قسم ' + m.nameAr" (toggled)="toggleMain(m, $event)"></app-active-switch>
+              </td>
+              <td class="is-actions">
+                <div class="actions">
+                  <button type="button" class="ui-btn ui-btn--sm" (click)="addSub(m)" title="إضافة قسم فرعي">
+                    <i class="fa-solid fa-plus" aria-hidden="true"></i> فرعي
+                  </button>
+                  <button type="button" class="ui-btn ui-btn--sm ui-btn--ghost ui-btn--icon" (click)="editMain(m)"
+                    [attr.aria-label]="'تعديل ' + m.nameAr" title="تعديل">
+                    <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                  </button>
+                  <button type="button" class="ui-btn ui-btn--sm ui-btn--danger-ghost ui-btn--icon" (click)="deleteMain(m)"
+                    [disabled]="busyKey() === 'main-' + m.id" [attr.aria-label]="'حذف ' + m.nameAr" title="حذف">
+                    <i class="fa-solid fa-trash" aria-hidden="true"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+
+            @if (open) {
+              <tr class="subs-row" [id]="'subs-' + m.id">
+                <td colspan="7">
+                  <div class="subs">
+                    @if (!m.subCategories.length) {
+                      <div class="subs-empty">
+                        <span>لا توجد أقسام فرعية في {{ m.nameAr }}.</span>
+                        <button type="button" class="ui-btn ui-btn--sm" (click)="addSub(m)">
+                          <i class="fa-solid fa-plus" aria-hidden="true"></i> إضافة قسم فرعي
+                        </button>
+                      </div>
+                    } @else {
+                      <table class="ui-table sub-table" [attr.aria-label]="'الأقسام الفرعية لـ ' + m.nameAr">
+                        <thead>
+                          <tr>
+                            <th scope="col">القسم الفرعي</th>
+                            <th scope="col" class="is-num">الترتيب</th>
+                            <th scope="col" class="is-num">المحلات</th>
+                            <th scope="col">الحالة</th>
+                            <th scope="col" class="is-actions"><span class="ui-visually-hidden">إجراءات</span></th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          @for (s of m.subCategories; track s.id) {
+                            <tr [class.is-off]="!s.isActive" [class.is-match]="isSubMatch(s)">
+                              <td>
+                                <div class="ui-entity">
+                                  @if (s.imageUrl) {
+                                    <img class="ui-entity__media sm" [src]="s.imageUrl" alt="" loading="lazy" />
+                                  } @else {
+                                    <span class="ui-entity__media sm"><i class="fa-solid fa-tag" aria-hidden="true"></i></span>
+                                  }
+                                  <div class="min-w-0">
+                                    <div class="ui-entity__title">{{ s.nameAr }}</div>
+                                    <div class="ui-entity__meta" dir="ltr">{{ s.nameEn }}</div>
+                                  </div>
+                                </div>
+                              </td>
+                              <td class="is-num ui-ltr">{{ s.sortOrder }}</td>
+                              <td class="is-num">
+                                @if (s.storesCount) {
+                                  <a class="ui-link ui-strong" routerLink="/admin/talabat/stores"
+                                    [queryParams]="{ mainCategoryId: m.id, subCategoryId: s.id }">{{ s.storesCount | int }}</a>
+                                } @else {
+                                  <span class="ui-muted">0</span>
+                                }
+                              </td>
+                              <td>
+                                <app-active-switch [checked]="s.isActive" [busy]="busyKey() === 'sub-' + s.id"
+                                  [label]="'تفعيل ' + s.nameAr" (toggled)="toggleSub(s, $event)"></app-active-switch>
+                              </td>
+                              <td class="is-actions">
+                                <div class="actions">
+                                  <button type="button" class="ui-btn ui-btn--sm ui-btn--ghost ui-btn--icon" (click)="editSub(m, s)"
+                                    [attr.aria-label]="'تعديل ' + s.nameAr" title="تعديل">
+                                    <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                                  </button>
+                                  <button type="button" class="ui-btn ui-btn--sm ui-btn--danger-ghost ui-btn--icon" (click)="deleteSub(s)"
+                                    [disabled]="busyKey() === 'sub-' + s.id" [attr.aria-label]="'حذف ' + s.nameAr" title="حذف">
+                                    <i class="fa-solid fa-trash" aria-hidden="true"></i>
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          }
+                        </tbody>
+                      </table>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+</section>
+
+@if (dialog(); as d) {
+  <app-category-dialog [target]="d" (closed)="dialog.set(null)" (saved)="onSaved()"></app-category-dialog>
+}

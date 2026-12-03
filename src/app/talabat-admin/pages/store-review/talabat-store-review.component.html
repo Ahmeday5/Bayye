@@ -36,7 +36,7 @@
       <div class="hero-info">
         <div class="hero-title-row">
           <h2 id="store-name" class="hero-title">{{ s.name }}</h2>
-          <app-store-type-chip [type]="s.storeType"></app-store-type-chip>
+          <app-category-chip [id]="s.mainCategoryId" [name]="s.mainCategoryName"></app-category-chip>
           @if (s.isApproved) {
             <span class="ui-badge tone-success">موافق عليه</span>
           } @else {
@@ -214,6 +214,41 @@
         </ul>
       </section>
 
+      <section class="ui-card" aria-labelledby="cats-title">
+        <div class="ui-card__header">
+          <h3 id="cats-title" class="ui-card__title">الأقسام</h3>
+          <button type="button" class="ui-btn ui-btn--sm no-print" (click)="editingSubs.set(true)">
+            <i class="fa-solid fa-pen" aria-hidden="true"></i> تعديل الأقسام الفرعية
+          </button>
+        </div>
+        <div class="ui-card__body">
+          <dl class="ui-dl">
+            <div>
+              <dt>القسم الرئيسي</dt>
+              <dd>
+                <a class="ui-link" routerLink="/admin/talabat/stores" [queryParams]="{ mainCategoryId: s.mainCategoryId }">
+                  {{ s.mainCategoryName || 'قسم #' + s.mainCategoryId }}
+                </a>
+              </dd>
+            </div>
+            <div>
+              <dt>الأقسام الفرعية</dt>
+              <dd class="fw-normal">
+                @if (s.subCategories.length) {
+                  <span class="sub-chips">
+                    @for (sc of s.subCategories; track sc.id) {
+                      <span class="ui-badge ui-badge--plain tone-info">{{ sc.nameAr }}</span>
+                    }
+                  </span>
+                } @else {
+                  <span class="ui-muted">لا توجد</span>
+                }
+              </dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
       <section class="ui-card" aria-labelledby="about-title">
         <div class="ui-card__header">
           <h3 id="about-title" class="ui-card__title">عن المحل</h3>
@@ -241,4 +276,9 @@
       </section>
     </aside>
   </div>
+}
+
+@if (editingSubs() && store()) {
+  <app-store-subcategories-dialog [store]="store()!" (closed)="editingSubs.set(false)"
+    (saved)="onSubCategoriesSaved($event)"></app-store-subcategories-dialog>
 }

@@ -1,0 +1,100 @@
+<section class="ui-card" aria-label="البانرات">
+  <div class="ui-toolbar">
+    <div class="ui-field">
+      <span class="ui-label">العرض</span>
+      <div class="ui-segmented" role="radiogroup" aria-label="حالة الظهور">
+        @for (o of filterOptions; track o.value) {
+          <button type="button" role="radio" [class.is-active]="filter() === o.value"
+            [attr.aria-checked]="filter() === o.value" (click)="setFilter(o.value)">{{ o.label }}</button>
+        }
+      </div>
+    </div>
+    <p class="ui-toolbar__grow hint">
+      @if (savingOrder()) {
+        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> جاري حفظ الترتيب...
+      } @else if (canReorder()) {
+        <i class="fa-solid fa-grip-vertical" aria-hidden="true"></i> اسحب الكروت لتغيير ترتيب ظهورها في الأبلكيشن
+      } @else if (filter() !== 'all' && banners()?.length) {
+        إعادة الترتيب بالسحب متاحة في عرض "الكل" فقط
+      }
+    </p>
+    <button type="button" class="ui-btn ui-btn--primary add-btn" (click)="openCreate()">
+      <i class="fa-solid fa-plus" aria-hidden="true"></i> بانر جديد
+    </button>
+  </div>
+
+  <div class="ui-card__body">
+    @if (loading() && banners()) {
+      <div class="ui-progress" aria-hidden="true"></div>
+    }
+
+    @if (banners() === null && !error()) {
+      <div class="grid">
+        @for (i of [1, 2, 3]; track i) {
+          <div class="card">
+            <div class="preview ui-skeleton"></div>
+            <div class="card-body"><span class="ui-skeleton" style="width: 60%"></span></div>
+          </div>
+        }
+      </div>
+    } @else if (error() && !banners()) {
+      <app-state-view type="error" title="تعذّر تحميل البانرات" [description]="error()" (retry)="load()"></app-state-view>
+    } @else if (!banners()!.length) {
+      <app-state-view icon="fa-solid fa-panorama"
+        [title]="filter() === 'all' ? 'لا توجد بانرات بعد' : filter() === 'visible' ? 'لا توجد بانرات ظاهرة' : 'لا توجد بانرات مخفية'"
+        [description]="filter() === 'all' ? 'أضف بانر يظهر في الصفحة الرئيسية لأبلكيشن العميل.' : ''">
+        @if (filter() === 'all') {
+          <button type="button" class="ui-btn ui-btn--sm ui-btn--primary" (click)="openCreate()">إضافة بانر</button>
+        } @else {
+          <button type="button" class="ui-btn ui-btn--sm" (click)="setFilter('all')">عرض الكل</button>
+        }
+      </app-state-view>
+    } @else {
+      <div class="grid" cdkDropList cdkDropListOrientation="mixed" [cdkDropListData]="banners()!"
+        [cdkDropListDisabled]="!canReorder()" (cdkDropListDropped)="onDrop($event)">
+        @for (b of banners(); track b.id; let i = $index) {
+          <article class="card" cdkDrag [cdkDragData]="b" [class.is-hidden]="!b.isActive"
+            [attr.aria-label]="'بانر ' + b.title">
+            <div class="card-placeholder" *cdkDragPlaceholder></div>
+            <div class="preview">
+              <img [src]="b.imageUrl" [alt]="b.title" loading="lazy" draggable="false" />
+              <span class="order" title="الترتيب">{{ i + 1 }}</span>
+              @if (!b.isActive) {
+                <span class="hidden-tag"><i class="fa-solid fa-eye-slash" aria-hidden="true"></i> مخفي</span>
+              }
+              @if (canReorder()) {
+                <span class="grip" aria-hidden="true"><i class="fa-solid fa-grip-vertical"></i></span>
+              }
+            </div>
+            <div class="card-body">
+              <h3 class="card-title" [title]="b.title">{{ b.title }}</h3>
+              <div class="card-meta">
+                <span>الترتيب: <span class="ui-ltr">{{ b.sortOrder }}</span></span>
+                <span>· {{ b.createdAt | tDate: 'date' }}</span>
+              </div>
+            </div>
+            <footer class="card-foot">
+              <app-active-switch [checked]="b.isActive" [busy]="busyId() === b.id" [label]="'إظهار ' + b.title"
+                onText="ظاهر" offText="مخفي" (toggled)="toggleActive(b, $event)"></app-active-switch>
+              <div class="actions">
+                <button type="button" class="ui-btn ui-btn--sm ui-btn--ghost ui-btn--icon" (click)="openEdit(b)"
+                  [attr.aria-label]="'تعديل ' + b.title" title="تعديل">
+                  <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                </button>
+                <button type="button" class="ui-btn ui-btn--sm ui-btn--danger-ghost ui-btn--icon" (click)="remove(b)"
+                  [disabled]="busyId() === b.id" [attr.aria-label]="'حذف ' + b.title" title="حذف">
+                  <i class="fa-solid fa-trash" aria-hidden="true"></i>
+                </button>
+              </div>
+            </footer>
+          </article>
+        }
+      </div>
+    }
+  </div>
+</section>
+
+@if (editing() !== undefined) {
+  <app-banner-dialog [banner]="editing() ?? null" [nextSortOrder]="nextSortOrder()" (closed)="editing.set(undefined)"
+    (saved)="onSaved()"></app-banner-dialog>
+}

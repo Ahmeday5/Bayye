@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { OrderStatus, PaymentMethod, StoreType } from '../data-access/talabat.models';
-import { ORDER_STATUS_META, PAYMENT_METHOD_META, STORE_TYPE_META } from '../utils/talabat-labels';
+import { OrderStatus, PaymentMethod, SubCategoryRefDto } from '../data-access/talabat.models';
+import { ORDER_STATUS_META, PAYMENT_METHOD_META } from '../utils/talabat-labels';
 
 /** بادج حالة الطلب — لون + نص (مش لون لوحده) */
 @Component({
@@ -14,19 +14,25 @@ export class OrderStatusBadgeComponent {
   readonly meta = computed(() => ORDER_STATUS_META[this.status()] ?? { label: this.status(), tone: 'neutral' });
 }
 
-/** نوع المحل: أيقونة ملونة + نص */
+/** القسم الرئيسي للمحل (+ الأقسام الفرعية اختياريًا) — الأسماء جاية من الـ API */
 @Component({
-  selector: 'app-store-type-chip',
+  selector: 'app-category-chip',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <span class="chip">
-      <i [class]="meta().icon" [style.color]="meta().color" aria-hidden="true"></i>
-      {{ meta().label }}
+    <span class="wrap">
+      <span class="chip">
+        <i class="fa-solid fa-layer-group" [style.color]="color() || 'var(--c-text-3)'" aria-hidden="true"></i>
+        {{ name() || 'قسم #' + id() }}
+      </span>
+      @for (s of subs(); track s.id) {
+        <span class="chip chip--sub">{{ s.nameAr }}</span>
+      }
     </span>
   `,
   styles: [
     `
+      .wrap { display: inline-flex; flex-wrap: wrap; gap: 4px; }
       .chip {
         display: inline-flex;
         align-items: center;
@@ -41,14 +47,15 @@ export class OrderStatusBadgeComponent {
         line-height: 20px;
         white-space: nowrap;
       }
+      .chip--sub { background: var(--c-surface-2); color: var(--c-text-3); font-weight: 500; }
     `,
   ],
 })
-export class StoreTypeChipComponent {
-  readonly type = input.required<StoreType>();
-  readonly meta = computed(
-    () => STORE_TYPE_META[this.type()] ?? { label: this.type(), icon: 'fa-solid fa-store', color: 'currentColor' },
-  );
+export class CategoryChipComponent {
+  readonly id = input<number | null | undefined>(null);
+  readonly name = input<string | null | undefined>(null);
+  readonly color = input<string | null>(null);
+  readonly subs = input<SubCategoryRefDto[] | null | undefined>([]);
 }
 
 @Component({

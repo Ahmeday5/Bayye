@@ -7,8 +7,9 @@ import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { extractErrorMessage } from '../../../shared/utils/http-error';
 import { TalabatAdminService } from '../../data-access/talabat-admin.service';
 import { TalabatOverviewStore } from '../../data-access/talabat-overview.store';
-import { BranchDto, StoreDetailsDto } from '../../data-access/talabat.models';
-import { StoreTypeChipComponent } from '../../ui/status-badges';
+import { BranchDto, StoreDetailsDto, StoreDto } from '../../data-access/talabat.models';
+import { CategoryChipComponent } from '../../ui/status-badges';
+import { StoreSubCategoriesDialogComponent } from '../../ui/store-subcategories-dialog/store-subcategories-dialog.component';
 import { MapPoint, TalabatMapComponent } from '../../ui/talabat-map/talabat-map.component';
 import {
   deliveryFee,
@@ -47,7 +48,15 @@ const FEE_SAMPLE_KM = [1, 3, 5];
   selector: 'app-talabat-store-review',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, StateViewComponent, StoreTypeChipComponent, TalabatMapComponent, EgpPipe, TalabatDatePipe],
+  imports: [
+    RouterLink,
+    StateViewComponent,
+    CategoryChipComponent,
+    StoreSubCategoriesDialogComponent,
+    TalabatMapComponent,
+    EgpPipe,
+    TalabatDatePipe,
+  ],
   templateUrl: './talabat-store-review.component.html',
   styleUrl: './talabat-store-review.component.scss',
 })
@@ -66,6 +75,7 @@ export class TalabatStoreReviewComponent implements OnInit {
   readonly error = signal('');
   readonly busy = signal(false);
   readonly selectedBranchId = signal<number | null>(null);
+  readonly editingSubs = signal(false);
 
   readonly store = computed(() => this.details()?.store ?? null);
   readonly branches = computed(() => this.details()?.branches ?? []);
@@ -155,6 +165,12 @@ export class TalabatStoreReviewComponent implements OnInit {
         this.loading.set(false);
       },
     });
+  }
+
+  /** بعد حفظ الأقسام الفرعية: السيرفر بيرجع StoreDto المحدث */
+  onSubCategoriesSaved(store: StoreDto): void {
+    this.editingSubs.set(false);
+    this.details.update((d) => (d ? { ...d, store: { ...d.store, ...store } } : d));
   }
 
   selectBranch(id: number | string): void {

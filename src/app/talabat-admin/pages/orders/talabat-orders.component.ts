@@ -1,19 +1,20 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { PagerComponent } from '../../../shared/ui/pager/pager.component';
 import { StateViewComponent } from '../../../shared/ui/state-view/state-view.component';
 import { TableSkeletonComponent } from '../../../shared/ui/table-skeleton/table-skeleton.component';
 import { createPagedList, readEnum, readIsoDate, readPositiveInt } from '../../../shared/utils/paged-list';
 import { TalabatAdminService } from '../../data-access/talabat-admin.service';
-import { OrderDto, OrderStatus, StoreType } from '../../data-access/talabat.models';
-import { OrderStatusBadgeComponent, PaymentMethodComponent, StoreTypeChipComponent } from '../../ui/status-badges';
+import { TalabatCategoriesStore } from '../../data-access/talabat-categories.store';
+import { OrderDto, OrderStatus } from '../../data-access/talabat.models';
+import { OrderStatusBadgeComponent, PaymentMethodComponent } from '../../ui/status-badges';
 import { addDays, cairoIsoDate } from '../../utils/talabat-format';
-import { ORDER_STATUSES, ORDER_STATUS_META, STORE_TYPES, STORE_TYPE_META } from '../../utils/talabat-labels';
+import { ORDER_STATUSES, ORDER_STATUS_META } from '../../utils/talabat-labels';
 import { EgpPipe, TalabatDatePipe } from '../../utils/talabat.pipes';
 
 interface OrderFilters {
   status: OrderStatus | '';
-  storeType: StoreType | '';
+  mainCategoryId: number | null;
   storeId: number | null;
   /** yyyy-MM-dd شامل */
   from: string;
@@ -36,21 +37,19 @@ const PAGE_SIZE = 20;
     TableSkeletonComponent,
     OrderStatusBadgeComponent,
     PaymentMethodComponent,
-    StoreTypeChipComponent,
     EgpPipe,
     TalabatDatePipe,
   ],
   templateUrl: './talabat-orders.component.html',
   styleUrl: './talabat-orders.component.scss',
 })
-export class TalabatOrdersComponent {
+export class TalabatOrdersComponent implements OnInit {
   private readonly api = inject(TalabatAdminService);
   private readonly router = inject(Router);
+  readonly categories = inject(TalabatCategoriesStore);
 
   readonly statuses = ORDER_STATUSES;
   readonly statusMeta = ORDER_STATUS_META;
-  readonly storeTypes = STORE_TYPES;
-  readonly typeMeta = STORE_TYPE_META;
 
   readonly presets: { id: RangePreset; label: string }[] = [
     { id: 'today', label: 'اليوم' },
@@ -62,7 +61,7 @@ export class TalabatOrdersComponent {
   readonly list = createPagedList<OrderFilters, OrderDto>({
     parse: (q) => ({
       status: readEnum(q, 'status', ORDER_STATUSES),
-      storeType: readEnum(q, 'storeType', STORE_TYPES),
+      mainCategoryId: readPositiveInt(q, 'mainCategoryId'),
       storeId: readPositiveInt(q, 'storeId'),
       from: readIsoDate(q, 'from'),
       to: readIsoDate(q, 'to'),
@@ -70,7 +69,7 @@ export class TalabatOrdersComponent {
     fetch: (f, page) =>
       this.api.getOrders({
         status: f.status,
-        storeType: f.storeType,
+        mainCategoryId: f.mainCategoryId,
         storeId: f.storeId,
         from: f.from || undefined,
         // السيرفر بيعتبر "to" حصري — نبعت اليوم اللي بعده عشان التاريخ المختار يبقى شامل
@@ -98,8 +97,13 @@ export class TalabatOrdersComponent {
     this.list.patch({ status });
   }
 
-  onTypeChange(event: Event): void {
-    this.list.patch({ storeType: (event.target as HTMLSelectElement).value as StoreType | '' });
+  ngOnInit(): void {
+    this.categories.ensureLoaded();
+  }
+
+  onMainCategoryChange(event: Event): void {
+    const v = Number((event.target as HTMLSelectElement).value);
+    this.list.patch({ mainCategoryId: v > 0 ? v : null });
   }
 
   onStoreIdChange(event: Event): void {

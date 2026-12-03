@@ -1,0 +1,135 @@
+.hint {
+  margin: 0;
+  align-self: flex-end;
+  padding-bottom: 8px;
+  color: var(--c-text-3);
+  font-size: 13px;
+}
+
+.add-btn {
+  align-self: flex-end;
+}
+
+.ui-card__body {
+  position: relative;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 16px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  background: var(--c-surface);
+  box-shadow: var(--shadow-xs);
+  overflow: hidden;
+
+  &.is-hidden .preview img {
+    filter: grayscale(0.6);
+    opacity: 0.7;
+  }
+
+  &.cdk-drag:not(.cdk-drag-disabled) .preview {
+    cursor: grab;
+  }
+}
+
+.preview {
+  position: relative;
+  aspect-ratio: 16 / 7;
+  background: var(--c-surface-2);
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+}
+
+.order,
+.hidden-tag,
+.grip {
+  position: absolute;
+  top: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: rgba(16, 24, 40, 0.7);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.order {
+  inset-inline-start: 8px;
+  min-width: 24px;
+  justify-content: center;
+}
+
+.hidden-tag {
+  inset-inline-end: 8px;
+}
+
+.grip {
+  bottom: 8px;
+  top: auto;
+  inset-inline-start: 8px;
+}
+
+.card-body {
+  padding: 12px 14px 4px;
+}
+
+.card-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--c-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.card-meta {
+  margin-top: 2px;
+  color: var(--c-text-3);
+  font-size: 12px;
+}
+
+.card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 14px 12px;
+  margin-top: auto;
+}
+
+.actions {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.card-placeholder {
+  min-height: 220px;
+  border: 2px dashed var(--c-border-strong);
+  border-radius: var(--radius);
+  background: var(--c-surface-2);
+}
+
+.cdk-drag-preview {
+  box-shadow: var(--shadow-lg);
+}
+
+.cdk-drag-animating,
+.grid.cdk-drop-list-dragging .card:not(.cdk-drag-placeholder) {
+  transition: transform 0.2s var(--ease);
+}

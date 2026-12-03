@@ -41,10 +41,13 @@
   --c-neutral-bg: #f2f4f7;
   --c-neutral-border: #e4e7ec;
 
-  // Categorical (أنواع المحلات) — متحقق منها: CVD ΔE ≥ 8، تباين ≥ 3:1
+  // Categorical (الأقسام الرئيسية — بالترتيب) — دايمًا مع اسم القسم، مش لون لوحده
   --c-cat-1: #2563a8;
   --c-cat-2: #e07a00;
   --c-cat-3: #1f9d74;
+  --c-cat-4: #7a4fc4;
+  --c-cat-5: #c0397a;
+  --c-cat-6: #8a6d00;
 
   // Shape
   --radius-xs: 6px;

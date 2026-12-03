@@ -1,22 +1,26 @@
-import { OrderStatus, PaymentMethod, StoreType, WalletTransactionType } from '../data-access/talabat.models';
+import { OrderStatus, PaymentMethod, WalletTransactionType } from '../data-access/talabat.models';
 
 export type Tone = 'success' | 'warning' | 'danger' | 'info' | 'primary' | 'neutral';
 
-export interface StoreTypeMeta {
-  label: string;
-  plural: string;
-  icon: string;
-  /** لون فئوي (متحقق منه للتمييز مع عمى الألوان) */
-  color: string;
+/**
+ * ألوان فئوية للأقسام الرئيسية (الأقسام ديناميكية من الـ API) —
+ * اللون بيتحدد بترتيب القسم مش بالـ id، ودايمًا بيتعرض جنب اسم القسم (مش لون لوحده).
+ */
+const CATEGORY_COLORS = ['var(--c-cat-1)', 'var(--c-cat-2)', 'var(--c-cat-3)', 'var(--c-cat-4)', 'var(--c-cat-5)', 'var(--c-cat-6)'];
+
+export function categoryColor(index: number): string {
+  return index < 0 ? 'var(--c-neutral)' : CATEGORY_COLORS[index % CATEGORY_COLORS.length];
 }
 
-export const STORE_TYPE_META: Record<StoreType, StoreTypeMeta> = {
-  Restaurant: { label: 'مطعم', plural: 'مطاعم', icon: 'fa-solid fa-utensils', color: 'var(--c-cat-1)' },
-  Supermarket: { label: 'سوبر ماركت', plural: 'سوبر ماركت', icon: 'fa-solid fa-basket-shopping', color: 'var(--c-cat-2)' },
-  Pharmacy: { label: 'صيدلية', plural: 'صيدليات', icon: 'fa-solid fa-prescription-bottle-medical', color: 'var(--c-cat-3)' },
-};
+/** أعلام القسم الرئيسي اللي بتتحكم في فورم المنتج */
+export const CATEGORY_FLAGS = [
+  { key: 'hasFoodDetails', short: 'أكل', label: 'بيانات أكل (وقت التحضير، سعرات، حار، نباتي)', icon: 'fa-solid fa-utensils' },
+  { key: 'hasRetailDetails', short: 'منتجات', label: 'بيانات منتجات (ماركة، وحدة، باركود)', icon: 'fa-solid fa-barcode' },
+  { key: 'hasPharmacyDetails', short: 'أدوية', label: 'بيانات أدوية (مادة فعالة، شركة، شكل دوائي، روشتة)', icon: 'fa-solid fa-pills' },
+  { key: 'trackStock', short: 'مخزون', label: 'تتبع المخزون', icon: 'fa-solid fa-boxes-stacked' },
+] as const;
 
-export const STORE_TYPES = Object.keys(STORE_TYPE_META) as StoreType[];
+export type CategoryFlagKey = (typeof CATEGORY_FLAGS)[number]['key'];
 
 export interface OrderStatusMeta {
   label: string;
