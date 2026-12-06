@@ -24,6 +24,9 @@
           <i class="fa-regular fa-copy" aria-hidden="true"></i>
         </button>
         <app-order-status-badge [status]="o.status"></app-order-status-badge>
+        @if (o.driver) {
+          <span class="ui-badge tone-info"><i class="fa-solid fa-motorcycle" aria-hidden="true"></i> مع المندوب: {{ o.driver.fullName }}</span>
+        }
       </div>
       <div class="head-meta">
         <span><i class="fa-regular fa-clock" aria-hidden="true"></i> {{ o.createdAt | tDate }}</span>
@@ -186,6 +189,65 @@
         </div>
       </section>
 
+      <section class="ui-card" aria-labelledby="driver-title">
+        <div class="ui-card__header">
+          <h3 id="driver-title" class="ui-card__title"><i class="fa-solid fa-motorcycle" aria-hidden="true"></i> المندوب</h3>
+          @if (o.driver) {
+            <a class="ui-btn ui-btn--ghost ui-btn--sm no-print" routerLink="/admin/talabat/orders" [queryParams]="{ driverId: o.driver.id }">
+              طلباته
+            </a>
+          }
+        </div>
+        <div class="ui-card__body">
+          @if (o.driver; as d) {
+            <div class="ui-entity">
+              @if (d.imageUrl) {
+                <img class="ui-entity__media ui-entity__media--round" [src]="d.imageUrl" alt="" />
+              } @else {
+                <span class="ui-entity__media ui-entity__media--round" aria-hidden="true">{{ initials(d.fullName) }}</span>
+              }
+              <div class="min-w-0">
+                <div class="ui-entity__title">{{ d.fullName }}</div>
+                <a class="ui-link ui-ltr" [href]="'tel:' + d.phoneNumber">{{ d.phoneNumber }}</a>
+              </div>
+            </div>
+            @if (d.vehicleType || d.vehiclePlate) {
+              <dl class="ui-dl mt-3">
+                <div>
+                  <dt>المركبة</dt>
+                  <dd>{{ d.vehicleType || '—' }}@if (d.vehiclePlate) { · {{ d.vehiclePlate }}}</dd>
+                </div>
+              </dl>
+            }
+            @if (showDriverLocation() && d.locationUpdatedAt) {
+              <p class="ui-muted small mt-2 mb-0">
+                <i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i>
+                آخر موقع {{ d.locationUpdatedAt | tDate: 'relative' }} — ظاهر على الخريطة
+              </p>
+            }
+          } @else {
+            <p class="ui-muted mb-0"><i class="fa-solid fa-store" aria-hidden="true"></i> المحل بيوصّل بنفسه (مش متحوّل لمندوب)</p>
+          }
+        </div>
+      </section>
+
+      <section class="ui-card" aria-labelledby="timeline-title">
+        <div class="ui-card__header"><h3 id="timeline-title" class="ui-card__title">سجل الطلب</h3></div>
+        <div class="ui-card__body">
+          <ol class="timeline">
+            @for (t of timeline(); track t.label) {
+              <li class="timeline-item" [class.is-done]="!!t.at">
+                <span class="timeline-dot"><i [class]="t.icon" aria-hidden="true"></i></span>
+                <div class="min-w-0">
+                  <div class="timeline-label">{{ t.label }}</div>
+                  <div class="timeline-time">{{ t.at ? (t.at | tDate) : '—' }}</div>
+                </div>
+              </li>
+            }
+          </ol>
+        </div>
+      </section>
+
       <section class="ui-card" aria-labelledby="deliv-title">
         <div class="ui-card__header">
           <h3 id="deliv-title" class="ui-card__title">التوصيل</h3>
@@ -215,6 +277,16 @@
               <div class="ui-entity__meta">فرع {{ o.branchName }}</div>
             </div>
           </a>
+          @if (o.branchAddress || o.branchPhone) {
+            <dl class="ui-dl mt-2">
+              @if (o.branchAddress) {
+                <div><dt>عنوان الفرع</dt><dd>{{ o.branchAddress }}</dd></div>
+              }
+              @if (o.branchPhone) {
+                <div><dt>تليفون الفرع</dt><dd><a class="ui-link ui-ltr" [href]="'tel:' + o.branchPhone">{{ o.branchPhone }}</a></dd></div>
+              }
+            </dl>
+          }
           <div class="mt-2"><app-category-chip [id]="o.mainCategoryId" [name]="o.mainCategoryName"></app-category-chip></div>
         </div>
       </section>

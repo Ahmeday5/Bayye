@@ -26,7 +26,9 @@ export interface MapPoint {
   /** نصف قطر التغطية بالكيلومتر */
   radiusKm?: number;
   /** لون الدبوس — افتراضيًا لون البراند */
-  variant?: 'primary' | 'accent';
+  variant?: 'primary' | 'accent' | 'success' | 'neutral';
+  /** أيقونة Font Awesome داخل الدبوس بدل النص (مثلًا fa-solid fa-motorcycle) */
+  icon?: string;
 }
 
 const TILE_URL = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
@@ -189,7 +191,9 @@ export class TalabatMapComponent implements AfterViewInit, OnDestroy {
 
   private pinIcon(p: MapPoint, active: boolean): L.DivIcon {
     const variant = active ? 'accent' : (p.variant ?? 'primary');
-    const label = p.marker ? escapeHtml(p.marker) : '<i class="fa-solid fa-location-dot"></i>';
+    const label = p.marker
+      ? escapeHtml(p.marker)
+      : `<i class="${escapeHtml(p.icon ?? 'fa-solid fa-location-dot')}"></i>`;
     return L.divIcon({
       className: 'tmap-pin-wrap',
       html: `<div class="tmap-pin tmap-pin--${variant}"><span>${label}</span></div>`,

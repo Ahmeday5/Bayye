@@ -8,9 +8,15 @@ import { TalabatAdminService } from '../../data-access/talabat-admin.service';
 import { OrderDto } from '../../data-access/talabat.models';
 import { CategoryChipComponent, OrderStatusBadgeComponent, PaymentMethodComponent } from '../../ui/status-badges';
 import { MapPoint, TalabatMapComponent } from '../../ui/talabat-map/talabat-map.component';
-import { googleMapsUrl, hasValidLocation } from '../../utils/talabat-format';
+import { formatDate, googleMapsUrl, hasValidLocation, initials } from '../../utils/talabat-format';
 import { ORDER_FLOW, ORDER_STATUS_META, TERMINAL_FAILURE } from '../../utils/talabat-labels';
 import { EgpPipe, TalabatDatePipe } from '../../utils/talabat.pipes';
+
+interface TimelineEntry {
+  label: string;
+  icon: string;
+  at?: string;
+}
 
 interface Step {
   label: string;
@@ -71,10 +77,58 @@ export class TalabatOrderDetailsComponent implements OnInit {
 
   readonly itemsCount = computed(() => (this.order()?.items ?? []).reduce((s, i) => s + i.quantity, 0));
 
+  readonly initials = initials;
+
+  /** سجل التوصيل — التواريخ اللي لسه ما حصلتش بتظهر "—" */
+  readonly timeline = computed<TimelineEntry[]>(() => {
+    const o = this.order();
+    if (!o) return [];
+    const entries: TimelineEntry[] = [{ label: 'تم إنشاء الطلب', icon: 'fa-solid fa-receipt', at: o.createdAt }];
+    if (o.driver || o.assignedAt) {
+      entries.push({ label: 'تم التحويل للمندوب', icon: 'fa-solid fa-user-check', at: o.assignedAt });
+      entries.push({ label: 'استلم المندوب الطلب', icon: 'fa-solid fa-motorcycle', at: o.pickedUpAt });
+    } else if (o.pickedUpAt) {
+      entries.push({ label: 'خرج للتوصيل', icon: 'fa-solid fa-motorcycle', at: o.pickedUpAt });
+    }
+    entries.push({ label: 'تم التوصيل', icon: 'fa-solid fa-circle-check', at: o.deliveredAt });
+    return entries;
+  });
+
+  /** آخر موقع للمندوب يظهر على الخريطة وقت ما الطلب في الطريق */
+  readonly showDriverLocation = computed(() => {
+    const o = this.order();
+    return !!o?.driver && o.status === 'OutForDelivery' && hasValidLocation(o.driver.latitude, o.driver.longitude);
+  });
+
   readonly mapPoints = computed<MapPoint[]>(() => {
     const o = this.order();
     if (!o) return [];
-    return [{ id: 'delivery', lat: o.deliveryLatitude, lng: o.deliveryLongitude, title: 'عنوان التوصيل', subtitle: o.deliveryAddress, variant: 'accent' }];
+    const points: MapPoint[] = [
+      { id: 'delivery', lat: o.deliveryLatitude, lng: o.deliveryLongitude, title: 'عنوان التوصيل', subtitle: o.deliveryAddress, variant: 'accent' },
+    ];
+    if (hasValidLocation(o.branchLatitude, o.branchLongitude)) {
+      points.push({
+        id: 'branch',
+        lat: o.branchLatitude,
+        lng: o.branchLongitude,
+        title: `فرع ${o.branchName}`,
+        subtitle: o.branchAddress,
+        variant: 'neutral',
+        icon: 'fa-solid fa-store',
+      });
+    }
+    if (this.showDriverLocation() && o.driver) {
+      points.push({
+        id: 'driver',
+        lat: o.driver.latitude!,
+        lng: o.driver.longitude!,
+        title: `المندوب: ${o.driver.fullName}`,
+        subtitle: o.driver.locationUpdatedAt ? `آخر تحديث ${formatDate(o.driver.locationUpdatedAt, 'relative')}` : undefined,
+        variant: 'success',
+        icon: 'fa-solid fa-motorcycle',
+      });
+    }
+    return points;
   });
 
   readonly mapsUrl = computed(() => {

@@ -117,6 +117,14 @@
   background: var(--c-primary);
 }
 
+.tmap .tmap-pin--success {
+  background: var(--c-success);
+}
+
+.tmap .tmap-pin--neutral {
+  background: var(--c-text-2);
+}
+
 .tmap .tmap-pin--accent {
   background: var(--c-accent);
   transform: rotate(-45deg) scale(1.15);

@@ -1,0 +1,154 @@
+<section class="ui-card" aria-label="المناديب">
+  <div class="ui-toolbar">
+    <div class="ui-field ui-toolbar__grow">
+      <span class="ui-label">بحث</span>
+      <app-search-input placeholder="اسم المندوب أو رقم الموبايل" [value]="list.filters().search"
+        (search)="list.patch({ search: $event })"></app-search-input>
+    </div>
+    <div class="ui-field">
+      <label class="ui-label" for="d-vendor">صاحب المحل</label>
+      <select id="d-vendor" class="ui-select" (change)="onVendorChange($event)">
+        <option value="" [selected]="!list.filters().vendorId">الكل</option>
+        @for (v of vendors(); track v.id) {
+          <option [value]="v.id" [selected]="list.filters().vendorId === v.id">{{ v.fullName }}</option>
+        }
+        @if (list.filters().vendorId && !vendors().length) {
+          <option [value]="list.filters().vendorId" selected>صاحب محل #{{ list.filters().vendorId }}</option>
+        }
+      </select>
+    </div>
+    <div class="ui-field">
+      <span class="ui-label">الحساب</span>
+      <div class="ui-segmented" role="radiogroup" aria-label="حالة الحساب">
+        @for (o of activeOptions; track o.label) {
+          <button type="button" role="radio" [class.is-active]="list.filters().isActive === o.value"
+            [attr.aria-checked]="list.filters().isActive === o.value" (click)="list.patch({ isActive: o.value })">
+            {{ o.label }}
+          </button>
+        }
+      </div>
+    </div>
+    <div class="ui-field">
+      <span class="ui-label">التوفّر</span>
+      <div class="ui-segmented" role="radiogroup" aria-label="التوفّر">
+        @for (o of availableOptions; track o.label) {
+          <button type="button" role="radio" [class.is-active]="list.filters().isAvailable === o.value"
+            [attr.aria-checked]="list.filters().isAvailable === o.value" (click)="list.patch({ isAvailable: o.value })">
+            {{ o.label }}
+          </button>
+        }
+      </div>
+    </div>
+    @if (list.hasActiveFilters()) {
+      <button type="button" class="ui-btn ui-btn--ghost" (click)="list.reset()">
+        <i class="fa-solid fa-filter-circle-xmark" aria-hidden="true"></i> مسح الفلاتر
+      </button>
+    }
+  </div>
+
+  <div class="ui-table-wrap">
+    @if (list.refreshing()) {
+      <div class="ui-progress" aria-hidden="true"></div>
+    }
+
+    @if (list.initialLoading()) {
+      <app-table-skeleton [cols]="8"></app-table-skeleton>
+    } @else if (list.status() === 'error' && !list.result()) {
+      <app-state-view type="error" title="تعذّر تحميل المناديب" [description]="list.error()" (retry)="list.reload()"></app-state-view>
+    } @else if (list.isEmpty()) {
+      <app-state-view icon="fa-solid fa-motorcycle"
+        [title]="list.hasActiveFilters() ? 'لا توجد نتائج مطابقة' : 'لا يوجد مناديب بعد'"
+        [description]="list.hasActiveFilters() ? 'جرّب تغيير كلمة البحث أو الفلاتر.' : 'أصحاب المحلات بيضيفوا المناديب من داشبورد المحل.'">
+        @if (list.hasActiveFilters()) {
+          <button type="button" class="ui-btn ui-btn--sm" (click)="list.reset()">مسح الفلاتر</button>
+        }
+      </app-state-view>
+    } @else if (list.result()) {
+    @let r = list.result()!;
+      <table class="ui-table">
+        <thead>
+          <tr>
+            <th scope="col">المندوب</th>
+            <th scope="col">الموبايل</th>
+            <th scope="col">صاحب المحل</th>
+            <th scope="col">المركبة</th>
+            <th scope="col">التوفّر</th>
+            <th scope="col" class="is-num">طلبات معاه</th>
+            <th scope="col">آخر دخول</th>
+            <th scope="col">الحساب</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (d of r.items; track d.id) {
+            <tr>
+              <td>
+                <div class="ui-entity">
+                  @if (d.imageUrl) {
+                    <img class="ui-entity__media ui-entity__media--round" [src]="d.imageUrl" alt="" loading="lazy" />
+                  } @else {
+                    <span class="ui-entity__media ui-entity__media--round" aria-hidden="true">{{ initials(d.fullName) }}</span>
+                  }
+                  <div class="min-w-0">
+                    <div class="ui-entity__title">{{ d.fullName }}</div>
+                    <div class="ui-entity__meta">منذ {{ d.createdAt | tDate: 'date' }}</div>
+                  </div>
+                </div>
+              </td>
+              <td><a class="ui-link ui-ltr" [href]="'tel:' + d.phoneNumber">{{ d.phoneNumber }}</a></td>
+              <td>
+                @if (d.vendorName) {
+                  <a class="ui-link" routerLink="/admin/talabat/stores" [queryParams]="{ vendorId: d.vendorId }">{{ d.vendorName }}</a>
+                } @else {
+                  <span class="ui-muted">#{{ d.vendorId }}</span>
+                }
+              </td>
+              <td>
+                @if (d.vehicleType || d.vehiclePlate) {
+                  <div class="ui-strong">{{ d.vehicleType || '—' }}</div>
+                  @if (d.vehiclePlate) {
+                    <div class="ui-entity__meta">{{ d.vehiclePlate }}</div>
+                  }
+                } @else {
+                  <span class="ui-muted">—</span>
+                }
+              </td>
+              <td>
+                @if (d.isAvailable) {
+                  <span class="ui-badge tone-success">متاح</span>
+                } @else {
+                  <span class="ui-badge tone-neutral">غير متاح</span>
+                }
+              </td>
+              <td class="is-num">
+                @if (d.activeOrdersCount) {
+                  <a class="ui-link ui-strong" routerLink="/admin/talabat/orders" [queryParams]="{ driverId: d.id }">
+                    {{ d.activeOrdersCount }}
+                  </a>
+                } @else {
+                  <a class="ui-link ui-muted" routerLink="/admin/talabat/orders" [queryParams]="{ driverId: d.id }"
+                    title="كل طلبات المندوب">0</a>
+                }
+              </td>
+              <td>
+                @if (d.lastLoginAt) {
+                  <span [title]="d.lastLoginAt | tDate">{{ d.lastLoginAt | tDate: 'relative' }}</span>
+                } @else {
+                  <span class="ui-muted">لم يدخل بعد</span>
+                }
+              </td>
+              <td>
+                <app-active-switch [checked]="d.isActive" [busy]="busyId() === d.id"
+                  [label]="'تفعيل المندوب ' + d.fullName" (toggled)="toggleActive(d, $event)"></app-active-switch>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+
+  @if (list.result(); as r) {
+    <app-pager [page]="r.page" [pageSize]="r.pageSize" [total]="r.totalItems" [totalPages]="r.totalPages"
+      (pageChange)="list.goToPage($event)"></app-pager>
+  }
+</section>

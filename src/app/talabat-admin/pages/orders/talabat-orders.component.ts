@@ -16,6 +16,7 @@ interface OrderFilters {
   status: OrderStatus | '';
   mainCategoryId: number | null;
   storeId: number | null;
+  driverId: number | null;
   /** yyyy-MM-dd شامل */
   from: string;
   /** yyyy-MM-dd شامل (في الواجهة) */
@@ -63,6 +64,7 @@ export class TalabatOrdersComponent implements OnInit {
       status: readEnum(q, 'status', ORDER_STATUSES),
       mainCategoryId: readPositiveInt(q, 'mainCategoryId'),
       storeId: readPositiveInt(q, 'storeId'),
+      driverId: readPositiveInt(q, 'driverId'),
       from: readIsoDate(q, 'from'),
       to: readIsoDate(q, 'to'),
     }),
@@ -71,6 +73,7 @@ export class TalabatOrdersComponent implements OnInit {
         status: f.status,
         mainCategoryId: f.mainCategoryId,
         storeId: f.storeId,
+        driverId: f.driverId,
         from: f.from || undefined,
         // السيرفر بيعتبر "to" حصري — نبعت اليوم اللي بعده عشان التاريخ المختار يبقى شامل
         to: f.to ? addDays(f.to, 1) : undefined,
@@ -109,6 +112,11 @@ export class TalabatOrdersComponent implements OnInit {
   onStoreIdChange(event: Event): void {
     const v = Number((event.target as HTMLInputElement).value);
     this.list.patch({ storeId: Number.isInteger(v) && v > 0 ? v : null });
+  }
+
+  onDriverIdChange(event: Event): void {
+    const v = Number((event.target as HTMLInputElement).value);
+    this.list.patch({ driverId: Number.isInteger(v) && v > 0 ? v : null });
   }
 
   onDateChange(key: 'from' | 'to', event: Event): void {

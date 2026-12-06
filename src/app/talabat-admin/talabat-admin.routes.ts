@@ -35,6 +35,11 @@ export const TALABAT_ADMIN_ROUTES: Routes = [
         ],
       },
       {
+        path: 'drivers',
+        data: { breadcrumb: 'المناديب' },
+        loadComponent: () => import('./pages/drivers/talabat-drivers.component').then((m) => m.TalabatDriversComponent),
+      },
+      {
         path: 'categories',
         data: { breadcrumb: 'الأقسام' },
         loadComponent: () =>

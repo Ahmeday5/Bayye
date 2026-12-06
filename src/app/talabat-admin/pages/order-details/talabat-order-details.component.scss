@@ -230,6 +230,73 @@
   color: inherit;
 }
 
+// ---------- Timeline ----------
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.timeline-item {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  padding-bottom: 16px;
+
+  &:last-child {
+    padding-bottom: 0;
+  }
+
+  // الخط الرأسي بين النقط
+  &:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    top: 30px;
+    bottom: 2px;
+    inset-inline-start: 13px;
+    width: 2px;
+    background: var(--c-border);
+  }
+
+  &.is-done:not(:last-child)::after {
+    background: var(--c-success);
+  }
+}
+
+.timeline-dot {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  background: var(--c-surface-2);
+  border: 2px solid var(--c-border);
+  color: var(--c-text-3);
+
+  .is-done & {
+    background: var(--c-success);
+    border-color: var(--c-success);
+    color: #fff;
+  }
+}
+
+.timeline-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--c-text-3);
+
+  .is-done & {
+    color: var(--c-text);
+  }
+}
+
+.timeline-time {
+  font-size: 12px;
+  color: var(--c-text-3);
+}
+
 // ---------- Prescription ----------
 .rx-thumb {
   position: relative;

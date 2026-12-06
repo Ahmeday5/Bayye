@@ -6,6 +6,8 @@ import { SILENT_HTTP_ERRORS } from '../../services/auth.interceptor';
 import { toParams } from './http-params';
 import {
   ApiResponse,
+  DriverDto,
+  DriverFilters,
   MessageResponse,
   OrderDto,
   OrderFilters,
@@ -73,6 +75,24 @@ export class TalabatAdminService {
       `${this.url}/stores/${storeId}/approval`,
       null,
       { params: toParams({ isApproved }) },
+    );
+  }
+
+  // ---------------- Drivers (مراقبة فقط) ----------------
+  getDrivers(filters: DriverFilters): Observable<PagedResult<DriverDto>> {
+    return this.http
+      .get<ApiResponse<PagedResult<DriverDto>>>(`${this.url}/drivers`, {
+        params: toParams(filters),
+      })
+      .pipe(map((r) => r.data));
+  }
+
+  /** 400 لو المندوب معاه طلبات شغالة — الرسالة بتيجي من السيرفر */
+  setDriverActive(driverId: number, isActive: boolean): Observable<MessageResponse> {
+    return this.http.put<MessageResponse>(
+      `${this.url}/drivers/${driverId}/active`,
+      null,
+      { params: toParams({ isActive }) },
     );
   }
 

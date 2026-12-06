@@ -209,6 +209,61 @@ export interface OrderDto {
   clientName?: string;
   clientPhone?: string;
   items: OrderItemDto[];
+  // ---- التوصيل بالمناديب ----
+  branchAddress?: string;
+  branchPhone?: string;
+  branchLatitude: number;
+  branchLongitude: number;
+  /** null = مش متحوّل لمندوب (المحل بيوصّل بنفسه) */
+  driver?: OrderDriverDto | null;
+  assignedAt?: string;
+  pickedUpAt?: string;
+  deliveredAt?: string;
+}
+
+// ---------------- Drivers (المناديب) ----------------
+
+export interface DriverDto {
+  id: number;
+  vendorId: number;
+  vendorName?: string;
+  fullName: string;
+  phoneNumber: string;
+  vehicleType?: string;
+  vehiclePlate?: string;
+  imageUrl?: string;
+  /** صاحب المحل (أو الأدمن) بيوقفه أو يفعّله */
+  isActive: boolean;
+  /** المندوب بيتحكم فيه من الأبلكيشن — للعرض فقط */
+  isAvailable: boolean;
+  latitude?: number;
+  longitude?: number;
+  locationUpdatedAt?: string;
+  createdAt: string;
+  lastLoginAt?: string;
+  /** الطلبات اللي معاه دلوقتي */
+  activeOrdersCount?: number;
+}
+
+export interface OrderDriverDto {
+  id: number;
+  fullName: string;
+  phoneNumber: string;
+  imageUrl?: string;
+  vehicleType?: string;
+  vehiclePlate?: string;
+  latitude?: number;
+  longitude?: number;
+  locationUpdatedAt?: string;
+}
+
+export interface DriverFilters {
+  vendorId?: number | null;
+  isActive?: boolean | null;
+  isAvailable?: boolean | null;
+  search?: string;
+  page?: number;
+  pageSize?: number;
 }
 
 export interface TalabatAdminStatsDto {
@@ -245,6 +300,7 @@ export interface OrderFilters {
   mainCategoryId?: number | null;
   status?: OrderStatus | '';
   storeId?: number | null;
+  driverId?: number | null;
   from?: string; // yyyy-MM-dd
   to?: string; // yyyy-MM-dd (حصري)
   page?: number;

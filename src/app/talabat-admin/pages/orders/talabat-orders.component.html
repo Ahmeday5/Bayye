@@ -29,6 +29,11 @@
       <input id="o-store" type="number" min="1" inputmode="numeric" class="ui-input" placeholder="الكل"
         [value]="list.filters().storeId ?? ''" (change)="onStoreIdChange($event)" />
     </div>
+    <div class="ui-field store-field">
+      <label class="ui-label" for="o-driver">رقم المندوب</label>
+      <input id="o-driver" type="number" min="1" inputmode="numeric" class="ui-input" placeholder="الكل"
+        [value]="list.filters().driverId ?? ''" (change)="onDriverIdChange($event)" />
+    </div>
     <div class="ui-field">
       <span class="ui-label">الفترة</span>
       <div class="ui-segmented" role="group" aria-label="فترات سريعة">
@@ -67,7 +72,7 @@
     }
 
     @if (list.initialLoading()) {
-      <app-table-skeleton [cols]="6"></app-table-skeleton>
+      <app-table-skeleton [cols]="7"></app-table-skeleton>
     } @else if (list.status() === 'error' && !list.result()) {
       <app-state-view type="error" title="تعذّر تحميل الطلبات" [description]="list.error()" (retry)="list.reload()"></app-state-view>
     } @else if (list.isEmpty()) {
@@ -86,6 +91,7 @@
             <th scope="col">الطلب</th>
             <th scope="col">المحل</th>
             <th scope="col">العميل</th>
+            <th scope="col">المندوب</th>
             <th scope="col">الدفع</th>
             <th scope="col" class="is-num">الإجمالي</th>
             <th scope="col">الحالة</th>
@@ -116,6 +122,14 @@
                 <a class="ui-strong text-decoration-none d-block" [routerLink]="['/admin/talabat/clients', o.clientId]"
                   (click)="$event.stopPropagation()">{{ o.clientName || 'عميل #' + o.clientId }}</a>
                 <div class="ui-entity__meta">{{ itemsCount(o) }} قطعة · {{ o.distanceKm.toFixed(1) }} كم</div>
+              </td>
+              <td>
+                @if (o.driver) {
+                  <div class="ui-strong">{{ o.driver.fullName }}</div>
+                  <div class="ui-entity__meta ui-ltr">{{ o.driver.phoneNumber }}</div>
+                } @else {
+                  <span class="ui-muted">المحل</span>
+                }
               </td>
               <td><app-payment-method [method]="o.paymentMethod"></app-payment-method></td>
               <td class="is-num ui-strong">{{ o.total | egp }}</td>

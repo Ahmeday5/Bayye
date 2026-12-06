@@ -89,6 +89,13 @@ export const NAV_SECTIONS: NavSection[] = [
           },
           { id: 'talabat-orders', label: 'الطلبات', icon: 'fa-solid fa-receipt', path: '/admin/talabat/orders' },
           {
+            id: 'talabat-drivers',
+            label: 'المناديب',
+            icon: 'fa-solid fa-person-biking',
+            path: '/admin/talabat/drivers',
+            keywords: ['مندوب', 'توصيل', 'دليفري', 'drivers'],
+          },
+          {
             id: 'talabat-clients',
             label: 'العملاء',
             icon: 'fa-solid fa-user-group',
