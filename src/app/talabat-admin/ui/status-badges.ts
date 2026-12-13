@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { OrderStatus, PaymentMethod, SubCategoryRefDto } from '../data-access/talabat.models';
+import { DriverType, FreelanceDriverStatus, OrderStatus, PaymentMethod, SubCategoryRefDto } from '../data-access/talabat.models';
+import { DRIVER_TYPE_META, FREELANCE_STATUS_META } from '../utils/freelance-driver';
 import { ORDER_STATUS_META, PAYMENT_METHOD_META } from '../utils/talabat-labels';
 
 /** بادج حالة الطلب — لون + نص (مش لون لوحده) */
@@ -70,4 +71,29 @@ export class CategoryChipComponent {
 export class PaymentMethodComponent {
   readonly method = input.required<PaymentMethod>();
   readonly meta = computed(() => PAYMENT_METHOD_META[this.method()] ?? { label: this.method(), icon: '' });
+}
+
+/** حالة حساب الدليفري الحر (تحت المراجعة / متوافق عليه / مرفوض / موقوف) */
+@Component({
+  selector: 'app-freelance-status-badge',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `<span [class]="'ui-badge tone-' + meta().tone">{{ meta().label }}</span>`,
+})
+export class FreelanceStatusBadgeComponent {
+  readonly status = input.required<FreelanceDriverStatus>();
+  readonly meta = computed(() => FREELANCE_STATUS_META[this.status()] ?? { label: this.status(), tone: 'neutral' });
+}
+
+/** شارة صغيرة جنب اسم المندوب: "مندوب المحل" / "دليفري حر" */
+@Component({
+  selector: 'app-driver-type-chip',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `<span [class]="'type ui-badge ui-badge--plain tone-' + meta().tone"><i [class]="meta().icon" aria-hidden="true"></i>{{ meta().label }}</span>`,
+  styles: [`.type { font-size: 11px; gap: 4px; white-space: nowrap; } .type i { font-size: 10px; }`],
+})
+export class DriverTypeChipComponent {
+  readonly type = input<DriverType | null | undefined>('Vendor');
+  readonly meta = computed(() => DRIVER_TYPE_META[this.type() === 'Freelance' ? 'Freelance' : 'Vendor']);
 }

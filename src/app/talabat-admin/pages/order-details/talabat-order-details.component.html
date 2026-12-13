@@ -25,7 +25,7 @@
         </button>
         <app-order-status-badge [status]="o.status"></app-order-status-badge>
         @if (o.driver) {
-          <span class="ui-badge tone-info"><i class="fa-solid fa-motorcycle" aria-hidden="true"></i> مع المندوب: {{ o.driver.fullName }}</span>
+          <span class="ui-badge tone-info"><i class="fa-solid fa-motorcycle" aria-hidden="true"></i> مع {{ driverNoun() }}: {{ o.driver.fullName }}</span>
         }
       </div>
       <div class="head-meta">
@@ -192,8 +192,8 @@
       <section class="ui-card" aria-labelledby="driver-title">
         <div class="ui-card__header">
           <h3 id="driver-title" class="ui-card__title"><i class="fa-solid fa-motorcycle" aria-hidden="true"></i> المندوب</h3>
-          @if (o.driver) {
-            <a class="ui-btn ui-btn--ghost ui-btn--sm no-print" routerLink="/admin/talabat/orders" [queryParams]="{ driverId: o.driver.id }">
+          @if (driverOrdersQuery(); as q) {
+            <a class="ui-btn ui-btn--ghost ui-btn--sm no-print" routerLink="/admin/talabat/orders" [queryParams]="q">
               طلباته
             </a>
           }
@@ -207,7 +207,14 @@
                 <span class="ui-entity__media ui-entity__media--round" aria-hidden="true">{{ initials(d.fullName) }}</span>
               }
               <div class="min-w-0">
-                <div class="ui-entity__title">{{ d.fullName }}</div>
+                <div class="driver-name">
+                  @if (isFreelance()) {
+                    <a class="ui-entity__title ui-link" [routerLink]="['/admin/talabat/freelance-drivers', d.id]">{{ d.fullName }}</a>
+                  } @else {
+                    <span class="ui-entity__title">{{ d.fullName }}</span>
+                  }
+                  <app-driver-type-chip [type]="d.driverType"></app-driver-type-chip>
+                </div>
                 <a class="ui-link ui-ltr" [href]="'tel:' + d.phoneNumber">{{ d.phoneNumber }}</a>
               </div>
             </div>

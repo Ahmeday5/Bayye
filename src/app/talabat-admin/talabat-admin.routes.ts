@@ -36,8 +36,29 @@ export const TALABAT_ADMIN_ROUTES: Routes = [
       },
       {
         path: 'drivers',
-        data: { breadcrumb: 'المناديب' },
+        data: { breadcrumb: 'مناديب المحلات' },
         loadComponent: () => import('./pages/drivers/talabat-drivers.component').then((m) => m.TalabatDriversComponent),
+      },
+      {
+        path: 'freelance-drivers',
+        data: { breadcrumb: 'الدليفري الحر' },
+        children: [
+          {
+            path: '',
+            loadComponent: () =>
+              import('./pages/freelance-drivers/talabat-freelance-drivers.component').then(
+                (m) => m.TalabatFreelanceDriversComponent,
+              ),
+          },
+          {
+            path: ':driverId',
+            data: { breadcrumb: 'مراجعة الدليفري' },
+            loadComponent: () =>
+              import('./pages/freelance-driver-details/talabat-freelance-driver-details.component').then(
+                (m) => m.TalabatFreelanceDriverDetailsComponent,
+              ),
+          },
+        ],
       },
       {
         path: 'categories',

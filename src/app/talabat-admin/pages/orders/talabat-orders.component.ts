@@ -7,7 +7,8 @@ import { createPagedList, readEnum, readIsoDate, readPositiveInt } from '../../.
 import { TalabatAdminService } from '../../data-access/talabat-admin.service';
 import { TalabatCategoriesStore } from '../../data-access/talabat-categories.store';
 import { OrderDto, OrderStatus } from '../../data-access/talabat.models';
-import { OrderStatusBadgeComponent, PaymentMethodComponent } from '../../ui/status-badges';
+import { DriverTypeChipComponent, OrderStatusBadgeComponent, PaymentMethodComponent } from '../../ui/status-badges';
+import { isFreelanceDriver } from '../../utils/freelance-driver';
 import { addDays, cairoIsoDate } from '../../utils/talabat-format';
 import { ORDER_STATUSES, ORDER_STATUS_META } from '../../utils/talabat-labels';
 import { EgpPipe, TalabatDatePipe } from '../../utils/talabat.pipes';
@@ -17,6 +18,8 @@ interface OrderFilters {
   mainCategoryId: number | null;
   storeId: number | null;
   driverId: number | null;
+  /** طلبات دليفري حر معيّن (جاي من صفحة الدليفري) */
+  freelanceDriverId: number | null;
   /** yyyy-MM-dd شامل */
   from: string;
   /** yyyy-MM-dd شامل (في الواجهة) */
@@ -38,11 +41,12 @@ const PAGE_SIZE = 20;
     TableSkeletonComponent,
     OrderStatusBadgeComponent,
     PaymentMethodComponent,
+    DriverTypeChipComponent,
     EgpPipe,
     TalabatDatePipe,
   ],
   templateUrl: './talabat-orders.component.html',
-  styleUrl: './talabat-orders.component.scss',
+  styleUrls: ['../../ui/status-bar.scss', './talabat-orders.component.scss'],
 })
 export class TalabatOrdersComponent implements OnInit {
   private readonly api = inject(TalabatAdminService);
@@ -51,6 +55,7 @@ export class TalabatOrdersComponent implements OnInit {
 
   readonly statuses = ORDER_STATUSES;
   readonly statusMeta = ORDER_STATUS_META;
+  readonly isFreelanceDriver = isFreelanceDriver;
 
   readonly presets: { id: RangePreset; label: string }[] = [
     { id: 'today', label: 'اليوم' },
@@ -65,6 +70,7 @@ export class TalabatOrdersComponent implements OnInit {
       mainCategoryId: readPositiveInt(q, 'mainCategoryId'),
       storeId: readPositiveInt(q, 'storeId'),
       driverId: readPositiveInt(q, 'driverId'),
+      freelanceDriverId: readPositiveInt(q, 'freelanceDriverId'),
       from: readIsoDate(q, 'from'),
       to: readIsoDate(q, 'to'),
     }),
@@ -74,6 +80,7 @@ export class TalabatOrdersComponent implements OnInit {
         mainCategoryId: f.mainCategoryId,
         storeId: f.storeId,
         driverId: f.driverId,
+        freelanceDriverId: f.freelanceDriverId,
         from: f.from || undefined,
         // السيرفر بيعتبر "to" حصري — نبعت اليوم اللي بعده عشان التاريخ المختار يبقى شامل
         to: f.to ? addDays(f.to, 1) : undefined,

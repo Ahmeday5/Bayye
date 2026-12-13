@@ -71,6 +71,7 @@ export class HeaderComponent {
     const list: Notification[] = [];
     const vendors = this.talabat.pendingVendors();
     const stores = this.talabat.pendingStores();
+    const freelance = this.talabat.pendingFreelanceDrivers();
     if (vendors) {
       list.push({
         id: 'vendors',
@@ -89,6 +90,16 @@ export class HeaderComponent {
         description: 'راجع البيانات والفروع قبل الموافقة',
         link: '/admin/talabat/stores',
         query: { isApproved: 'false' },
+      });
+    }
+    if (freelance) {
+      list.push({
+        id: 'freelance-drivers',
+        icon: 'fa-solid fa-id-card',
+        title: `${freelance} دليفري حر مستني الموافقة`,
+        description: 'راجع المستندات قبل القبول',
+        link: '/admin/talabat/freelance-drivers',
+        query: { status: 'Pending' },
       });
     }
     return list;

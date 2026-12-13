@@ -1,0 +1,198 @@
+<a routerLink="/admin/talabat/freelance-drivers" class="ui-btn ui-btn--ghost ui-btn--sm back">
+  <i class="fa-solid fa-arrow-right" aria-hidden="true"></i> كل الدليفري الحر
+</a>
+
+@if (loading() && !details()) {
+  <div class="ui-card ui-card__body">
+    <div class="d-flex align-items-center gap-3">
+      <span class="ui-skeleton" style="width: 72px; height: 72px; border-radius: 50%"></span>
+      <div class="flex-grow-1">
+        <span class="ui-skeleton" style="width: 220px; height: 22px"></span>
+        <span class="ui-skeleton mt-2" style="width: 320px"></span>
+      </div>
+    </div>
+  </div>
+} @else if (error()) {
+  <div class="ui-card">
+    <app-state-view type="error" title="تعذّر تحميل بيانات الدليفري" [description]="error()" (retry)="load()"></app-state-view>
+  </div>
+} @else if (driver() && details()) {
+  @let d = driver()!;
+  @let info = details()!;
+  <!-- ================= Header ================= -->
+  <section class="ui-card head" aria-labelledby="driver-name">
+    @if (loading()) {
+      <div class="ui-progress" aria-hidden="true"></div>
+    }
+    <div class="head-body">
+      @if (d.imageUrl) {
+        <button type="button" class="avatar avatar--btn" (click)="openDocument(documents()[0])" aria-label="تكبير الصورة الشخصية">
+          <img [src]="d.imageUrl" alt="" />
+        </button>
+      } @else {
+        <span class="avatar" aria-hidden="true">{{ initials(d.fullName) }}</span>
+      }
+
+      <div class="head-info">
+        <div class="head-title-row">
+          <h2 id="driver-name" class="head-title">{{ d.fullName }}</h2>
+          <app-freelance-status-badge [status]="d.status"></app-freelance-status-badge>
+          @if (d.isAvailable) {
+            <span class="ui-badge tone-success">متاح</span>
+          } @else {
+            <span class="ui-badge tone-neutral">مش متاح</span>
+          }
+        </div>
+        <div class="head-meta">
+          <span><i class="fa-solid fa-phone" aria-hidden="true"></i>
+            <a class="ui-link ui-ltr" [href]="'tel:' + d.phoneNumber">{{ d.phoneNumber }}</a>
+          </span>
+          <span><i class="fa-solid fa-calendar" aria-hidden="true"></i> سجّل {{ d.createdAt | tDate: 'date' }}</span>
+          @if (d.reviewedAt) {
+            <span><i class="fa-solid fa-user-check" aria-hidden="true"></i> آخر مراجعة {{ d.reviewedAt | tDate: 'relative' }}</span>
+          }
+        </div>
+      </div>
+
+      <div class="head-actions">
+        <a class="ui-btn" routerLink="/admin/talabat/orders" [queryParams]="{ freelanceDriverId: d.id }">
+          <i class="fa-solid fa-receipt" aria-hidden="true"></i> طلبات الدليفري ده
+        </a>
+        <app-freelance-driver-actions [driver]="d" (changed)="load()"></app-freelance-driver-actions>
+      </div>
+    </div>
+  </section>
+
+  @if (reason(); as r) {
+    <div class="callout callout--danger" role="status">
+      <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+      <div>
+        <strong>{{ r.title }}</strong>
+        <p>{{ r.text }}</p>
+      </div>
+    </div>
+  }
+
+  @if (d.status === 'Pending') {
+    <div class="callout callout--info" role="status">
+      <i class="fa-solid fa-clipboard-check" aria-hidden="true"></i>
+      <div>
+        <strong>الحساب ده مستني مراجعتك.</strong>
+        <p>
+          راجع المستندات كويس (الصورة، البطاقة، الرخص) وقارن الاسم والرقم القومي ورقم اللوحة بالبيانات —
+          بعد القبول هيبدأ يستقبل طلبات المحلات اللي معندهاش مناديب.
+        </p>
+      </div>
+    </div>
+  }
+
+  <div class="layout">
+    <!-- ================= Main ================= -->
+    <div class="main">
+      <section class="ui-card" aria-labelledby="docs-title">
+        <div class="ui-card__header">
+          <div>
+            <h3 id="docs-title" class="ui-card__title"><i class="fa-solid fa-folder-open" aria-hidden="true"></i> المستندات</h3>
+            <p class="ui-card__subtitle">
+              {{ uploaded().length }} من {{ documents().length }} مرفوع · اضغط على أي صورة للتكبير
+            </p>
+          </div>
+          @if (missingCount()) {
+            <span class="ui-badge tone-warning">{{ missingCount() }} ناقص</span>
+          } @else {
+            <span class="ui-badge tone-success">مكتملة</span>
+          }
+        </div>
+        <div class="ui-card__body">
+          <ul class="docs">
+            @for (doc of documents(); track doc.key) {
+              <li class="doc">
+                @if (doc.url) {
+                  <button type="button" class="doc-thumb" (click)="openDocument(doc)" [attr.aria-label]="'تكبير ' + doc.label">
+                    <img [src]="doc.url" [alt]="doc.label" loading="lazy" />
+                    <span class="doc-zoom"><i class="fa-solid fa-magnifying-glass-plus" aria-hidden="true"></i></span>
+                  </button>
+                } @else {
+                  <div class="doc-thumb doc-thumb--missing">
+                    <i class="fa-regular fa-image" aria-hidden="true"></i>
+                    <span>لم يُرفع</span>
+                  </div>
+                }
+                <span class="doc-label">{{ doc.label }}</span>
+              </li>
+            }
+          </ul>
+        </div>
+      </section>
+
+      <section class="ui-card" aria-labelledby="loc-title">
+        <div class="ui-card__header">
+          <div>
+            <h3 id="loc-title" class="ui-card__title"><i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i> آخر موقع</h3>
+            <p class="ui-card__subtitle">
+              @if (d.locationUpdatedAt) {
+                آخر تحديث {{ d.locationUpdatedAt | tDate: 'relative' }}
+              } @else {
+                الأبلكيشن لسه ما بعتش موقع
+              }
+            </p>
+          </div>
+          @if (mapsUrl()) {
+            <a class="ui-btn ui-btn--ghost ui-btn--sm" [href]="mapsUrl()" target="_blank" rel="noopener">
+              <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> Google Maps
+            </a>
+          }
+        </div>
+        <div class="ui-card__body">
+          <app-talabat-map [points]="mapPoints()" height="260px" emptyText="مفيش موقع متسجّل للدليفري ده"></app-talabat-map>
+        </div>
+      </section>
+    </div>
+
+    <!-- ================= Aside ================= -->
+    <aside class="aside">
+      <section class="ui-card" aria-labelledby="stats-title">
+        <div class="ui-card__header"><h3 id="stats-title" class="ui-card__title">الطلبات</h3></div>
+        <div class="ui-card__body stats">
+          <a class="stat" routerLink="/admin/talabat/orders" [queryParams]="{ freelanceDriverId: d.id }">
+            <span class="stat-value">{{ d.activeOrdersCount | int }}</span>
+            <span class="stat-label">شغالة دلوقتي</span>
+          </a>
+          <a class="stat" routerLink="/admin/talabat/orders" [queryParams]="{ freelanceDriverId: d.id, status: 'Delivered' }">
+            <span class="stat-value">{{ info.deliveredOrdersCount | int }}</span>
+            <span class="stat-label">اتوصّلت</span>
+          </a>
+        </div>
+      </section>
+
+      <section class="ui-card" aria-labelledby="info-title">
+        <div class="ui-card__header"><h3 id="info-title" class="ui-card__title">البيانات</h3></div>
+        <div class="ui-card__body">
+          <dl class="ui-dl">
+            <div><dt>الاسم</dt><dd>{{ d.fullName }}</dd></div>
+            <div><dt>الموبايل</dt><dd><a class="ui-link ui-ltr" [href]="'tel:' + d.phoneNumber">{{ d.phoneNumber }}</a></dd></div>
+            <div><dt>الرقم القومي</dt><dd class="ui-ltr">{{ d.nationalId || '—' }}</dd></div>
+            <div><dt>نوع المكنة</dt><dd>{{ d.vehicleType || '—' }}</dd></div>
+            <div><dt>رقم اللوحة</dt><dd>{{ d.vehiclePlate || '—' }}</dd></div>
+          </dl>
+        </div>
+      </section>
+
+      <section class="ui-card" aria-labelledby="account-title">
+        <div class="ui-card__header"><h3 id="account-title" class="ui-card__title">الحساب</h3></div>
+        <div class="ui-card__body">
+          <dl class="ui-dl">
+            <div><dt>رقم الدليفري</dt><dd class="ui-ltr">#{{ d.id }}</dd></div>
+            <div><dt>تاريخ التسجيل</dt><dd>{{ d.createdAt | tDate }}</dd></div>
+            <div><dt>آخر دخول</dt><dd>{{ d.lastLoginAt ? (d.lastLoginAt | tDate) : 'لم يدخل بعد' }}</dd></div>
+            <div><dt>آخر مراجعة</dt><dd>{{ d.reviewedAt ? (d.reviewedAt | tDate) : '—' }}</dd></div>
+          </dl>
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  @if (lightboxIndex() !== null) {
+    <app-image-lightbox [images]="lightboxImages()" [startIndex]="lightboxIndex()!" (closed)="lightboxIndex.set(null)"></app-image-lightbox>
+  }
+}

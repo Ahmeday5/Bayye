@@ -3,7 +3,7 @@
  * لإضافة صفحة جديدة: أضفها هنا بس.
  */
 
-export type NavBadgeKey = 'talabatPending' | 'talabatVendors' | 'talabatStores';
+export type NavBadgeKey = 'talabatPending' | 'talabatVendors' | 'talabatStores' | 'talabatFreelanceDrivers';
 
 export interface NavItem {
   id: string;
@@ -90,10 +90,18 @@ export const NAV_SECTIONS: NavSection[] = [
           { id: 'talabat-orders', label: 'الطلبات', icon: 'fa-solid fa-receipt', path: '/admin/talabat/orders' },
           {
             id: 'talabat-drivers',
-            label: 'المناديب',
+            label: 'مناديب المحلات',
             icon: 'fa-solid fa-person-biking',
             path: '/admin/talabat/drivers',
-            keywords: ['مندوب', 'توصيل', 'دليفري', 'drivers'],
+            keywords: ['مندوب', 'توصيل', 'مناديب المحلات', 'drivers'],
+          },
+          {
+            id: 'talabat-freelance-drivers',
+            label: 'الدليفري الحر',
+            icon: 'fa-solid fa-id-card',
+            path: '/admin/talabat/freelance-drivers',
+            badge: 'talabatFreelanceDrivers',
+            keywords: ['دليفري', 'دليفري حر', 'مستندات', 'موافقة', 'freelance'],
           },
           {
             id: 'talabat-clients',

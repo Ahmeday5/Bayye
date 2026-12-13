@@ -385,3 +385,10 @@
     grid-template-columns: 1fr;
   }
 }
+
+.driver-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}

@@ -30,7 +30,7 @@
           <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
           <div>
             <strong>لا توجد مهام معلّقة</strong>
-            <span>كل أصحاب المحلات مفعّلين وكل المحلات تمت مراجعتها.</span>
+            <span>كل أصحاب المحلات مفعّلين، وكل المحلات والدليفري الحر اتراجعوا.</span>
           </div>
         </div>
       } @else {
@@ -48,6 +48,15 @@
             <span class="todo-body">
               <span class="todo-value">{{ s.pendingStores | int }}</span>
               <span class="todo-label">محلات بانتظار الموافقة</span>
+            </span>
+            <span class="todo-cta">مراجعة <i class="fa-solid fa-arrow-left" aria-hidden="true"></i></span>
+          </a>
+          <a class="todo" [class.is-zero]="!s.pendingFreelanceDrivers" routerLink="/admin/talabat/freelance-drivers"
+            [queryParams]="{ status: 'Pending' }">
+            <span class="todo-icon"><i class="fa-solid fa-id-card" aria-hidden="true"></i></span>
+            <span class="todo-body">
+              <span class="todo-value">{{ s.pendingFreelanceDrivers | int }}</span>
+              <span class="todo-label">دليفري حر مستني الموافقة</span>
             </span>
             <span class="todo-cta">مراجعة <i class="fa-solid fa-arrow-left" aria-hidden="true"></i></span>
           </a>
@@ -98,6 +107,15 @@
           <span class="kpi-value">{{ s.vendorsCount | int }}</span>
           @if (s.pendingVendors) {
             <span class="kpi-foot is-warn">{{ s.pendingVendors | int }} بانتظار التفعيل</span>
+          }
+        </a>
+        <a class="ui-card kpi kpi--link" routerLink="/admin/talabat/freelance-drivers" [queryParams]="{ status: 'Approved' }">
+          <span class="kpi-label"><i class="fa-solid fa-id-card" aria-hidden="true"></i> الدليفري الحر</span>
+          <span class="kpi-value">{{ s.approvedFreelanceDrivers | int }}</span>
+          @if (s.pendingFreelanceDrivers) {
+            <span class="kpi-foot is-warn">{{ s.pendingFreelanceDrivers | int }} مستني الموافقة</span>
+          } @else {
+            <span class="kpi-foot">متوافق عليهم</span>
           }
         </a>
       </div>

@@ -93,6 +93,12 @@ export class TalabatShellComponent implements OnInit {
     { path: 'vendors', label: 'أصحاب المحلات', icon: 'fa-solid fa-user-tie', count: this.overview.pendingVendors() },
     { path: 'stores', label: 'المحلات', icon: 'fa-solid fa-store', count: this.overview.pendingStores() },
     { path: 'orders', label: 'الطلبات', icon: 'fa-solid fa-receipt' },
+    {
+      path: 'freelance-drivers',
+      label: 'الدليفري الحر',
+      icon: 'fa-solid fa-id-card',
+      count: this.overview.pendingFreelanceDrivers(),
+    },
     { path: 'clients', label: 'العملاء', icon: 'fa-solid fa-user-group' },
     { path: 'categories', label: 'الأقسام', icon: 'fa-solid fa-layer-group' },
     { path: 'banners', label: 'البانرات', icon: 'fa-solid fa-panorama' },

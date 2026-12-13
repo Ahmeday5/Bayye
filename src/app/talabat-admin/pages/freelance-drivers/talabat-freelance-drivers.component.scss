@@ -1,0 +1,23 @@
+.status-chip .ui-count {
+  margin-inline-start: 2px;
+}
+
+// الحسابات اللي مستنية مراجعة بتتميّز بخط جانبي
+tr.is-pending td:first-child {
+  box-shadow: inset -3px 0 0 var(--c-warning);
+}
+
+.reason {
+  max-width: 200px;
+  margin-top: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--c-text-3);
+  font-size: 12px;
+}
+
+.actions-cell {
+  white-space: nowrap;
+  text-align: end;
+}

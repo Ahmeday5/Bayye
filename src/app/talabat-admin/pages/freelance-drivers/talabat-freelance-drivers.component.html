@@ -1,0 +1,149 @@
+<section class="ui-card" aria-label="الدليفري الحر">
+  <!-- الحالة -->
+  <div class="status-bar" role="tablist" aria-label="تصفية حسب الحالة">
+    <button type="button" role="tab" class="status-chip" [class.is-active]="!list.filters().status"
+      [attr.aria-selected]="!list.filters().status" (click)="setStatus('')">الكل</button>
+    @for (st of statuses; track st) {
+      <button type="button" role="tab" class="status-chip" [class.is-active]="list.filters().status === st"
+        [attr.aria-selected]="list.filters().status === st" (click)="setStatus(st)">
+        <span [class]="'dot tone-' + statusMeta[st].tone" aria-hidden="true"></span>
+        {{ statusMeta[st].label }}
+        @if (st === 'Pending' && overview.pendingFreelanceDrivers()) {
+          <span class="ui-count" [attr.aria-label]="overview.pendingFreelanceDrivers() + ' مستني المراجعة'">
+            {{ overview.pendingFreelanceDrivers() }}
+          </span>
+        }
+      </button>
+    }
+  </div>
+
+  <div class="ui-toolbar">
+    <div class="ui-field ui-toolbar__grow">
+      <span class="ui-label">بحث</span>
+      <app-search-input placeholder="الاسم، الموبايل، الرقم القومي أو رقم اللوحة" [value]="list.filters().search"
+        (search)="list.patch({ search: $event })"></app-search-input>
+    </div>
+    <div class="ui-field">
+      <span class="ui-label">التوفّر</span>
+      <div class="ui-segmented" role="radiogroup" aria-label="التوفّر">
+        @for (o of availableOptions; track o.label) {
+          <button type="button" role="radio" [class.is-active]="list.filters().isAvailable === o.value"
+            [attr.aria-checked]="list.filters().isAvailable === o.value" (click)="list.patch({ isAvailable: o.value })">
+            {{ o.label }}
+          </button>
+        }
+      </div>
+    </div>
+    @if (list.hasActiveFilters()) {
+      <button type="button" class="ui-btn ui-btn--ghost" (click)="list.reset()">
+        <i class="fa-solid fa-filter-circle-xmark" aria-hidden="true"></i> مسح الفلاتر
+      </button>
+    }
+  </div>
+
+  <div class="ui-table-wrap">
+    @if (list.refreshing()) {
+      <div class="ui-progress" aria-hidden="true"></div>
+    }
+
+    @if (list.initialLoading()) {
+      <app-table-skeleton [cols]="8"></app-table-skeleton>
+    } @else if (list.status() === 'error' && !list.result()) {
+      <app-state-view type="error" title="تعذّر تحميل الدليفري الحر" [description]="list.error()" (retry)="list.reload()"></app-state-view>
+    } @else if (list.isEmpty()) {
+      <app-state-view icon="fa-solid fa-id-card" [title]="emptyTitle()"
+        [description]="list.hasActiveFilters() ? 'جرّب تغيير الحالة أو كلمة البحث.' : 'الدليفري بيسجّل نفسه من الأبلكيشن بالمستندات، وهيظهر هنا للمراجعة.'">
+        @if (list.hasActiveFilters()) {
+          <button type="button" class="ui-btn ui-btn--sm" (click)="list.reset()">مسح الفلاتر</button>
+        }
+      </app-state-view>
+    } @else if (list.result()) {
+      @let r = list.result()!;
+      <table class="ui-table ui-table--clickable">
+        <thead>
+          <tr>
+            <th scope="col">الدليفري</th>
+            <th scope="col">الموبايل</th>
+            <th scope="col">المكنة</th>
+            <th scope="col">الحالة</th>
+            <th scope="col">التوفّر</th>
+            <th scope="col" class="is-num">طلبات معاه</th>
+            <th scope="col">التسجيل</th>
+            <th scope="col"><span class="ui-visually-hidden">إجراءات</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (d of r.items; track d.id) {
+            <tr [class.is-pending]="d.status === 'Pending'" (click)="open(d)">
+              <td>
+                <div class="ui-entity">
+                  @if (d.imageUrl) {
+                    <img class="ui-entity__media ui-entity__media--round" [src]="d.imageUrl" alt="" loading="lazy" />
+                  } @else {
+                    <span class="ui-entity__media ui-entity__media--round" aria-hidden="true">{{ initials(d.fullName) }}</span>
+                  }
+                  <div class="min-w-0">
+                    <a class="ui-entity__title text-decoration-none d-block" [routerLink]="['/admin/talabat/freelance-drivers', d.id]"
+                      (click)="$event.stopPropagation()">{{ d.fullName }}</a>
+                    @if (d.nationalId) {
+                      <div class="ui-entity__meta ui-ltr text-end">{{ d.nationalId }}</div>
+                    }
+                  </div>
+                </div>
+              </td>
+              <td>
+                <a class="ui-link ui-ltr" [href]="'tel:' + d.phoneNumber" (click)="$event.stopPropagation()">{{ d.phoneNumber }}</a>
+              </td>
+              <td>
+                @if (d.vehicleType || d.vehiclePlate) {
+                  <div class="ui-strong">{{ d.vehicleType || '—' }}</div>
+                  @if (d.vehiclePlate) {
+                    <div class="ui-entity__meta">{{ d.vehiclePlate }}</div>
+                  }
+                } @else {
+                  <span class="ui-muted">—</span>
+                }
+              </td>
+              <td>
+                <app-freelance-status-badge [status]="d.status"></app-freelance-status-badge>
+                @if (d.statusReason && (d.status === 'Rejected' || d.status === 'Suspended')) {
+                  <div class="reason" [title]="d.statusReason">{{ d.statusReason }}</div>
+                }
+              </td>
+              <td>
+                @if (d.isAvailable) {
+                  <span class="ui-badge tone-success">متاح</span>
+                } @else {
+                  <span class="ui-badge tone-neutral">مش متاح</span>
+                }
+              </td>
+              <td class="is-num">
+                <a class="ui-link" [class.ui-strong]="d.activeOrdersCount" [class.ui-muted]="!d.activeOrdersCount"
+                  routerLink="/admin/talabat/orders" [queryParams]="{ freelanceDriverId: d.id }"
+                  title="كل طلبات الدليفري ده" (click)="$event.stopPropagation()">{{ d.activeOrdersCount }}</a>
+              </td>
+              <td>
+                <span [title]="d.createdAt | tDate">{{ d.createdAt | tDate: 'date' }}</span>
+                <div class="ui-entity__meta">
+                  @if (d.lastLoginAt) {
+                    آخر دخول {{ d.lastLoginAt | tDate: 'relative' }}
+                  } @else {
+                    لم يدخل بعد
+                  }
+                </div>
+              </td>
+              <td class="actions-cell">
+                <app-freelance-driver-actions [driver]="d" [compact]="true" (changed)="list.reload()"></app-freelance-driver-actions>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+
+  @if (list.result(); as r) {
+    <app-pager [page]="r.page" [pageSize]="r.pageSize" [total]="r.totalItems" [totalPages]="r.totalPages"
+      (pageChange)="list.goToPage($event)"></app-pager>
+  }
+</section>

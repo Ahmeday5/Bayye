@@ -245,8 +245,14 @@ export interface DriverDto {
   activeOrdersCount?: number;
 }
 
+/** نوعين مناديب منفصلين تمامًا: مندوب المحل (صاحب المحل بيضيفه) والدليفري الحر (بيسجّل من الأبلكيشن والأدمن بيوافق عليه) */
+export type DriverType = 'Vendor' | 'Freelance';
+
 export interface OrderDriverDto {
+  /** id المندوب حسب نوعه (DriverDto.id أو FreelanceDriverDto.id) */
   id: number;
+  /** السيرفرات القديمة مش بتبعته — غيابه معناه Vendor */
+  driverType?: DriverType;
   fullName: string;
   phoneNumber: string;
   imageUrl?: string;
@@ -266,6 +272,58 @@ export interface DriverFilters {
   pageSize?: number;
 }
 
+// ---------------- Freelance drivers (الدليفري الحر) ----------------
+
+export type FreelanceDriverStatus = 'Pending' | 'Approved' | 'Rejected' | 'Suspended';
+
+/** مستندات التسجيل — كلها URLs كاملة (أي واحد ممكن يبقى فاضي لو لسه ما اترفعش) */
+export interface FreelanceDriverDocumentsDto {
+  vehicleImageUrl?: string | null;
+  nationalIdFrontUrl?: string | null;
+  nationalIdBackUrl?: string | null;
+  drivingLicenseUrl?: string | null;
+  vehicleLicenseFrontUrl?: string | null;
+  vehicleLicenseBackUrl?: string | null;
+}
+
+export interface FreelanceDriverDto {
+  id: number;
+  fullName: string;
+  phoneNumber: string;
+  nationalId?: string;
+  vehicleType?: string;
+  vehiclePlate?: string;
+  /** الصورة الشخصية */
+  imageUrl?: string | null;
+  status: FreelanceDriverStatus;
+  /** سبب الرفض / الإيقاف */
+  statusReason?: string | null;
+  reviewedAt?: string | null;
+  /** الدليفري بيتحكم فيه من الأبلكيشن — للعرض فقط */
+  isAvailable: boolean;
+  latitude?: number | null;
+  longitude?: number | null;
+  locationUpdatedAt?: string | null;
+  createdAt: string;
+  lastLoginAt?: string | null;
+  activeOrdersCount: number;
+  /** null في القائمة — بييجي في التفاصيل بس */
+  documents?: FreelanceDriverDocumentsDto | null;
+}
+
+export interface FreelanceDriverDetailsDto {
+  driver: FreelanceDriverDto;
+  deliveredOrdersCount: number;
+}
+
+export interface FreelanceDriverFilters {
+  status?: FreelanceDriverStatus | '';
+  isAvailable?: boolean | null;
+  search?: string;
+  page?: number;
+  pageSize?: number;
+}
+
 export interface TalabatAdminStatsDto {
   vendorsCount: number;
   pendingVendors: number;
@@ -277,6 +335,9 @@ export interface TalabatAdminStatsDto {
   monthRevenue: number;
   clientsCount: number;
   newClientsThisMonth: number;
+  /** دليفري حر مستني موافقة الأدمن */
+  pendingFreelanceDrivers: number;
+  approvedFreelanceDrivers: number;
 }
 
 export interface VendorFilters {
@@ -301,6 +362,7 @@ export interface OrderFilters {
   status?: OrderStatus | '';
   storeId?: number | null;
   driverId?: number | null;
+  freelanceDriverId?: number | null;
   from?: string; // yyyy-MM-dd
   to?: string; // yyyy-MM-dd (حصري)
   page?: number;

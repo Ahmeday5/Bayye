@@ -6,7 +6,13 @@ import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { extractErrorMessage } from '../../../shared/utils/http-error';
 import { TalabatAdminService } from '../../data-access/talabat-admin.service';
 import { OrderDto } from '../../data-access/talabat.models';
-import { CategoryChipComponent, OrderStatusBadgeComponent, PaymentMethodComponent } from '../../ui/status-badges';
+import {
+  CategoryChipComponent,
+  DriverTypeChipComponent,
+  OrderStatusBadgeComponent,
+  PaymentMethodComponent,
+} from '../../ui/status-badges';
+import { isFreelanceDriver } from '../../utils/freelance-driver';
 import { MapPoint, TalabatMapComponent } from '../../ui/talabat-map/talabat-map.component';
 import { formatDate, googleMapsUrl, hasValidLocation, initials } from '../../utils/talabat-format';
 import { ORDER_FLOW, ORDER_STATUS_META, TERMINAL_FAILURE } from '../../utils/talabat-labels';
@@ -36,6 +42,7 @@ interface Step {
     OrderStatusBadgeComponent,
     PaymentMethodComponent,
     CategoryChipComponent,
+    DriverTypeChipComponent,
     EgpPipe,
     TalabatDatePipe,
   ],
@@ -79,14 +86,33 @@ export class TalabatOrderDetailsComponent implements OnInit {
 
   readonly initials = initials;
 
+  /** الطلب اتقبل من دليفري حر (مش مندوب المحل) */
+  readonly isFreelance = computed(() => isFreelanceDriver(this.order()?.driver));
+  readonly driverNoun = computed(() => (this.isFreelance() ? 'الدليفري الحر' : 'المندوب'));
+  /** فلتر "طلباته" حسب نوع المندوب */
+  readonly driverOrdersQuery = computed(() => {
+    const d = this.order()?.driver;
+    if (!d) return null;
+    return this.isFreelance() ? { freelanceDriverId: d.id } : { driverId: d.id };
+  });
+
   /** سجل التوصيل — التواريخ اللي لسه ما حصلتش بتظهر "—" */
   readonly timeline = computed<TimelineEntry[]>(() => {
     const o = this.order();
     if (!o) return [];
     const entries: TimelineEntry[] = [{ label: 'تم إنشاء الطلب', icon: 'fa-solid fa-receipt', at: o.createdAt }];
     if (o.driver || o.assignedAt) {
-      entries.push({ label: 'تم التحويل للمندوب', icon: 'fa-solid fa-user-check', at: o.assignedAt });
-      entries.push({ label: 'استلم المندوب الطلب', icon: 'fa-solid fa-motorcycle', at: o.pickedUpAt });
+      const freelance = isFreelanceDriver(o.driver);
+      entries.push({
+        label: freelance ? 'قبله الدليفري الحر' : 'تم التحويل للمندوب',
+        icon: 'fa-solid fa-user-check',
+        at: o.assignedAt,
+      });
+      entries.push({
+        label: freelance ? 'استلم الدليفري الحر الطلب' : 'استلم المندوب الطلب',
+        icon: 'fa-solid fa-motorcycle',
+        at: o.pickedUpAt,
+      });
     } else if (o.pickedUpAt) {
       entries.push({ label: 'خرج للتوصيل', icon: 'fa-solid fa-motorcycle', at: o.pickedUpAt });
     }
@@ -122,7 +148,7 @@ export class TalabatOrderDetailsComponent implements OnInit {
         id: 'driver',
         lat: o.driver.latitude!,
         lng: o.driver.longitude!,
-        title: `المندوب: ${o.driver.fullName}`,
+        title: `${this.driverNoun()}: ${o.driver.fullName}`,
         subtitle: o.driver.locationUpdatedAt ? `آخر تحديث ${formatDate(o.driver.locationUpdatedAt, 'relative')}` : undefined,
         variant: 'success',
         icon: 'fa-solid fa-motorcycle',

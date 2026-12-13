@@ -1,0 +1,68 @@
+@if (current(); as img) {
+  <div class="lightbox" role="dialog" aria-modal="true" [attr.aria-label]="img.label">
+    <header class="bar">
+      <div class="caption">
+        <strong>{{ img.label }}</strong>
+        @if (hasMany()) {
+          <span class="counter ui-ltr">{{ index() + 1 }} / {{ images().length }}</span>
+        }
+      </div>
+      <div class="tools" role="toolbar" aria-label="أدوات الصورة">
+        <button type="button" class="tool" (click)="zoomBy(-0.5)" [disabled]="!isZoomed()" aria-label="تصغير" title="تصغير (−)">
+          <i class="fa-solid fa-magnifying-glass-minus" aria-hidden="true"></i>
+        </button>
+        <button type="button" class="tool tool--text ui-ltr" (click)="resetView()" [disabled]="!isZoomed()"
+          aria-label="الحجم الأصلي" title="الحجم الأصلي (0)">{{ zoomPercent() }}%</button>
+        <button type="button" class="tool" (click)="zoomBy(0.5)" [disabled]="!canZoomIn()" aria-label="تكبير" title="تكبير (+)">
+          <i class="fa-solid fa-magnifying-glass-plus" aria-hidden="true"></i>
+        </button>
+        <a class="tool" [href]="img.url" target="_blank" rel="noopener" aria-label="فتح في تبويب جديد" title="فتح في تبويب جديد">
+          <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+        </a>
+        <button #closeBtn type="button" class="tool" (click)="close()" aria-label="إغلاق" title="إغلاق (Esc)">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+      </div>
+    </header>
+
+    <div class="stage" (click)="close()" (wheel)="onWheel($event)">
+      @if (!loaded() && !failed()) {
+        <span class="spinner-border text-light" role="status"><span class="ui-visually-hidden">جاري التحميل</span></span>
+      }
+      @if (failed()) {
+        <div class="failed" (click)="$event.stopPropagation()">
+          <i class="fa-solid fa-image" aria-hidden="true"></i>
+          <span>تعذّر تحميل الصورة</span>
+        </div>
+      }
+      <img
+        [src]="img.url"
+        [alt]="img.label"
+        draggable="false"
+        [class.is-hidden]="!loaded() || failed()"
+        [class.is-zoomed]="isZoomed()"
+        [class.is-dragging]="dragging()"
+        [style.transform]="transform()"
+        (load)="loaded.set(true)"
+        (error)="failed.set(true)"
+        (click)="$event.stopPropagation()"
+        (dblclick)="toggleZoom()"
+        (pointerdown)="onPointerDown($event)"
+        (pointermove)="onPointerMove($event)"
+        (pointerup)="onPointerUp()"
+        (pointercancel)="onPointerUp()"
+      />
+    </div>
+
+    @if (hasMany()) {
+      <button type="button" class="nav nav--prev" (click)="go(-1)" aria-label="الصورة السابقة">
+        <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+      </button>
+      <button type="button" class="nav nav--next" (click)="go(1)" aria-label="الصورة التالية">
+        <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
+      </button>
+    }
+
+    <p class="hint" aria-hidden="true">دبل كليك أو عجلة الماوس للتكبير · اسحب لتحريك الصورة</p>
+  </div>
+}

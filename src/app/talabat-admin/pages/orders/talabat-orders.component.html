@@ -60,6 +60,18 @@
     }
   </div>
 
+  @if (list.filters().freelanceDriverId; as fid) {
+    <div class="active-filter" role="status">
+      <i class="fa-solid fa-id-card" aria-hidden="true"></i>
+      طلبات الدليفري الحر
+      <a class="ui-link ui-strong ui-ltr" [routerLink]="['/admin/talabat/freelance-drivers', fid]">#{{ fid }}</a>
+      <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm ui-btn--icon" aria-label="إلغاء فلتر الدليفري الحر"
+        (click)="list.patch({ freelanceDriverId: null })">
+        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+      </button>
+    </div>
+  }
+
   @if (invalidRange()) {
     <div class="range-warn" role="alert">
       <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> تاريخ البداية بعد تاريخ النهاية — عدّل الفترة.
@@ -125,8 +137,16 @@
               </td>
               <td>
                 @if (o.driver) {
-                  <div class="ui-strong">{{ o.driver.fullName }}</div>
-                  <div class="ui-entity__meta ui-ltr">{{ o.driver.phoneNumber }}</div>
+                  <div class="driver-name">
+                    @if (isFreelanceDriver(o.driver)) {
+                      <a class="ui-link ui-strong" [routerLink]="['/admin/talabat/freelance-drivers', o.driver.id]"
+                        (click)="$event.stopPropagation()">{{ o.driver.fullName }}</a>
+                    } @else {
+                      <span class="ui-strong">{{ o.driver.fullName }}</span>
+                    }
+                    <app-driver-type-chip [type]="o.driver.driverType"></app-driver-type-chip>
+                  </div>
+                  <div class="ui-entity__meta ui-ltr text-end">{{ o.driver.phoneNumber }}</div>
                 } @else {
                   <span class="ui-muted">المحل</span>
                 }
