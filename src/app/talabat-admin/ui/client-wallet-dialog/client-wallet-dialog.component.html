@@ -1,0 +1,47 @@
+<div class="backdrop" (click)="close()" aria-hidden="true"></div>
+<section class="dialog ui-scope" role="dialog" aria-modal="true" aria-labelledby="cwd-title">
+  <header class="head">
+    <div class="who">
+      <span class="avatar" aria-hidden="true">{{ initials(name()) }}</span>
+      <div class="min-w-0">
+        <h2 id="cwd-title" class="title">محفظة {{ name() }}</h2>
+        <p class="sub">
+          @if (phone()) {
+            <span class="ui-ltr">{{ phone() }}</span>
+            <span>·</span>
+          }
+          <a class="ui-link" [routerLink]="['/admin/talabat/clients', clientId()]" (click)="close()">ملف العميل</a>
+        </p>
+      </div>
+    </div>
+    <button type="button" class="ui-btn ui-btn--ghost ui-btn--icon" aria-label="إغلاق" (click)="close()">
+      <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+    </button>
+  </header>
+
+  <div class="body">
+    <div class="balance-row">
+      <div class="balance">
+        <span class="balance-label"><i class="fa-solid fa-wallet" aria-hidden="true"></i> الرصيد الحالي</span>
+        <span class="balance-value"><span class="ui-ltr">{{ balance() | amount }}</span> <small>ج.م</small></span>
+      </div>
+      <button type="button" class="ui-btn ui-btn--primary" [disabled]="!wallet()" (click)="adjustOpen.set(true)">
+        <i class="fa-solid fa-plus-minus" aria-hidden="true"></i> شحن / خصم رصيد
+      </button>
+    </div>
+
+    <div class="tx">
+      <div class="tx-head">
+        <h3 class="tx-title">سجل المحفظة</h3>
+        <span class="tx-sub">شحن · دفع طلبات · استرداد · تعديلات إدارية</span>
+      </div>
+      <app-wallet-transactions-table [transactions]="wallet()?.transactions" [loading]="loading()" [error]="error()"
+        (retry)="load()" (pageChange)="load($event)"></app-wallet-transactions-table>
+    </div>
+  </div>
+</section>
+
+@if (adjustOpen()) {
+  <app-wallet-adjust-dialog [clientId]="clientId()" [clientName]="name()" [balance]="balance()"
+    (closed)="adjustOpen.set(false)" (saved)="onSaved($event)" (conflict)="load(1)"></app-wallet-adjust-dialog>
+}

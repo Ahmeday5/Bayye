@@ -121,14 +121,7 @@ export const NAV_SECTIONS: NavSection[] = [
             label: 'العملاء',
             icon: 'fa-solid fa-user-group',
             path: '/admin/talabat/clients',
-            keywords: ['عملاء طلبات'],
-          },
-          {
-            id: 'talabat-wallets',
-            label: 'محافظ العملاء',
-            icon: 'fa-solid fa-wallet',
-            path: '/admin/talabat/wallets',
-            keywords: ['محفظة', 'رصيد', 'شحن', 'خصم', 'wallet'],
+            keywords: ['عملاء طلبات', 'محفظة', 'رصيد', 'شحن', 'خصم', 'wallet'],
           },
           {
             id: 'talabat-categories',

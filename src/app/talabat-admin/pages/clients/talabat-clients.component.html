@@ -82,6 +82,10 @@
                 }
               </td>
               <td class="is-actions">
+                <button type="button" class="ui-btn ui-btn--sm ui-btn--ghost ui-btn--icon" title="المحفظة: شحن / خصم رصيد"
+                  [attr.aria-label]="'محفظة ' + c.fullName" (click)="openWallet(c, $event)">
+                  <i class="fa-solid fa-wallet" aria-hidden="true"></i>
+                </button>
                 @if (c.isActive) {
                   <button type="button" class="ui-btn ui-btn--sm ui-btn--danger-ghost" [disabled]="busyId() === c.id"
                     (click)="toggleActive(c, $event)">إيقاف</button>
@@ -102,3 +106,8 @@
       (pageChange)="list.goToPage($event)"></app-pager>
   }
 </section>
+
+@if (walletClient(); as wc) {
+  <app-client-wallet-dialog [clientId]="wc.id" [clientName]="wc.fullName" [phoneNumber]="wc.phoneNumber"
+    [initialBalance]="wc.walletBalance" (balanceChange)="list.reload()" (closed)="walletClient.set(null)"></app-client-wallet-dialog>
+}

@@ -88,12 +88,6 @@ export const TALABAT_ADMIN_ROUTES: Routes = [
         ],
       },
       {
-        path: 'wallets',
-        data: { breadcrumb: 'محافظ العملاء' },
-        loadComponent: () =>
-          import('./pages/client-wallets/talabat-client-wallets.component').then((m) => m.TalabatClientWalletsComponent),
-      },
-      {
         path: 'orders',
         data: { breadcrumb: 'الطلبات' },
         children: [
