@@ -2,19 +2,19 @@ import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, injec
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ConfirmService } from '../../../shared/ui/confirm-dialog/confirm.service';
-import { PagerComponent } from '../../../shared/ui/pager/pager.component';
 import { StateViewComponent } from '../../../shared/ui/state-view/state-view.component';
 import { TableSkeletonComponent } from '../../../shared/ui/table-skeleton/table-skeleton.component';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { extractErrorMessage } from '../../../shared/utils/http-error';
 import { TalabatAdminClientsService } from '../../data-access/talabat-admin-clients.service';
 import { TalabatAdminService } from '../../data-access/talabat-admin.service';
+import { TalabatClientWalletService } from '../../data-access/talabat-client-wallet.service';
 import { ClientDetailsDto, ClientWalletDto, OrderDto } from '../../data-access/talabat.models';
 import { OrderStatusBadgeComponent } from '../../ui/status-badges';
 import { MapPoint, TalabatMapComponent } from '../../ui/talabat-map/talabat-map.component';
 import { WalletAdjustDialogComponent } from '../../ui/wallet-adjust-dialog/wallet-adjust-dialog.component';
+import { WalletTransactionsTableComponent } from '../../ui/wallet-transactions-table.component';
 import { googleMapsUrl, hasValidLocation, initials } from '../../utils/talabat-format';
-import { WALLET_TX_META } from '../../utils/talabat-labels';
 import { AmountPipe, EgpPipe, IntPipe, TalabatDatePipe } from '../../utils/talabat.pipes';
 
 const WALLET_PAGE_SIZE = 10;
@@ -28,12 +28,12 @@ const RECENT_ORDERS_SHOWN = 8;
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     RouterLink,
-    PagerComponent,
     StateViewComponent,
     TableSkeletonComponent,
     TalabatMapComponent,
     OrderStatusBadgeComponent,
     WalletAdjustDialogComponent,
+    WalletTransactionsTableComponent,
     AmountPipe,
     EgpPipe,
     IntPipe,
@@ -45,13 +45,12 @@ const RECENT_ORDERS_SHOWN = 8;
 export class TalabatClientDetailsComponent implements OnInit {
   private readonly clientsApi = inject(TalabatAdminClientsService);
   private readonly adminApi = inject(TalabatAdminService);
+  private readonly walletApi = inject(TalabatClientWalletService);
   private readonly route = inject(ActivatedRoute);
   private readonly confirm = inject(ConfirmService);
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
 
-  /** Partial عشان أي نوع عملية جديد من الباك إند يتعرض باسمه بدل ما يكسر الصفحة */
-  readonly txMeta: Partial<Record<string, { label: string; icon: string }>> = WALLET_TX_META;
   readonly initials = initials;
   readonly mapsUrl = googleMapsUrl;
   readonly recentShown = RECENT_ORDERS_SHOWN;
@@ -131,7 +130,7 @@ export class TalabatClientDetailsComponent implements OnInit {
     this.walletPage.set(page);
     this.walletLoading.set(true);
     this.walletError.set('');
-    this.clientsApi.getWallet(this.clientId, page, WALLET_PAGE_SIZE).subscribe({
+    this.walletApi.getWallet(this.clientId, page, WALLET_PAGE_SIZE).subscribe({
       next: (w) => {
         this.wallet.set(w);
         this.walletLoading.set(false);

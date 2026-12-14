@@ -24,6 +24,9 @@
           <i class="fa-regular fa-copy" aria-hidden="true"></i>
         </button>
         <app-order-status-badge [status]="o.status"></app-order-status-badge>
+        @if (o.isStuck) {
+          <span class="ui-badge tone-danger"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> متعطل</span>
+        }
         @if (o.driver) {
           <span class="ui-badge tone-info"><i class="fa-solid fa-motorcycle" aria-hidden="true"></i> مع {{ driverNoun() }}: {{ o.driver.fullName }}</span>
         }
@@ -33,10 +36,12 @@
         @if (o.updatedAt) {
           <span>آخر تحديث {{ o.updatedAt | tDate: 'relative' }}</span>
         }
-        <span><i class="fa-solid fa-eye" aria-hidden="true"></i> عرض فقط</span>
       </div>
     </div>
     <div class="head-actions no-print">
+      @if (canIntervene()) {
+        <app-order-admin-actions [order]="o" (changed)="load()"></app-order-admin-actions>
+      }
       <a class="ui-btn" [routerLink]="['/admin/talabat/stores', o.storeId]">
         <i class="fa-solid fa-store" aria-hidden="true"></i> المحل
       </a>
@@ -70,6 +75,16 @@
       </ol>
     }
   </section>
+
+  @if (o.isStuck) {
+    <div class="stuck no-print" role="alert">
+      <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+      <div>
+        <strong>الطلب متعطل — محدش من الدليفري الحر قبله لفترة طويلة.</strong>
+        <span>عيّن دليفري متاح بنفسك، أو ألغي الطلب لو العميل مش هيستنى.</span>
+      </div>
+    </div>
+  }
 
   <div class="layout">
     <!-- ================= Main ================= -->
@@ -181,11 +196,37 @@
                 }
               </dd>
             </div>
-            <div>
-              <dt>طريقة الدفع</dt>
-              <dd><app-payment-method [method]="o.paymentMethod"></app-payment-method></dd>
-            </div>
           </dl>
+        </div>
+      </section>
+
+      <section class="ui-card" aria-labelledby="pay-title">
+        <div class="ui-card__header">
+          <h3 id="pay-title" class="ui-card__title"><i class="fa-solid fa-money-bill-wave" aria-hidden="true"></i> الدفع</h3>
+          <app-payment-method [method]="o.paymentMethod"></app-payment-method>
+        </div>
+        <div class="ui-card__body">
+          @if (payment(); as p) {
+            <dl class="ui-dl">
+              <div><dt>إجمالي الطلب</dt><dd class="ui-strong">{{ o.total | egp }}</dd></div>
+              @if (p.fromWallet) {
+                <div><dt>مدفوع من المحفظة</dt><dd class="is-pos">{{ p.walletAmount | egp }}</dd></div>
+              }
+              <div>
+                <dt>كاش مطلوب تحصيله</dt>
+                <dd [class.is-warn]="p.cashToCollect > 0">{{ p.cashToCollect > 0 ? (p.cashToCollect | egp) : 'لا يوجد' }}</dd>
+              </div>
+            </dl>
+          }
+          @if (deliverySplit(); as split) {
+            <div class="split">
+              <div class="split-title"><i class="fa-solid fa-person-biking" aria-hidden="true"></i> رسوم التوصيل ({{ o.deliveryFee | egp }})</div>
+              <dl class="ui-dl">
+                <div><dt>ربح الدليفري الحر</dt><dd>{{ split.driverEarning === null ? '—' : (split.driverEarning | egp) }}</dd></div>
+                <div><dt>عمولة المنصة</dt><dd>{{ split.commission === null ? '—' : (split.commission | egp) }}</dd></div>
+              </dl>
+            </div>
+          }
         </div>
       </section>
 
@@ -217,6 +258,10 @@
                 </div>
                 <a class="ui-link ui-ltr" [href]="'tel:' + d.phoneNumber">{{ d.phoneNumber }}</a>
               </div>
+              <a class="ui-btn ui-btn--success ui-btn--sm ui-btn--icon call no-print" [href]="'tel:' + d.phoneNumber"
+                [attr.aria-label]="'اتصال بـ' + driverNoun()" [title]="'اتصال بـ' + driverNoun()">
+                <i class="fa-solid fa-phone" aria-hidden="true"></i>
+              </a>
             </div>
             @if (d.vehicleType || d.vehiclePlate) {
               <dl class="ui-dl mt-3">
@@ -226,14 +271,37 @@
                 </div>
               </dl>
             }
-            @if (showDriverLocation() && d.locationUpdatedAt) {
-              <p class="ui-muted small mt-2 mb-0">
-                <i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i>
-                آخر موقع {{ d.locationUpdatedAt | tDate: 'relative' }} — ظاهر على الخريطة
+            @if (showDriverLocation()) {
+              <p class="ui-muted small mt-2 mb-0 d-flex align-items-center gap-2 flex-wrap">
+                <span>
+                  <i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i>
+                  @if (d.locationUpdatedAt) {
+                    آخر موقع {{ d.locationUpdatedAt | tDate: 'relative' }} —
+                  }
+                  ظاهر على الخريطة
+                </span>
+                @if (driverMapsUrl()) {
+                  <a class="ui-link no-print" [href]="driverMapsUrl()" target="_blank" rel="noopener">Google Maps</a>
+                }
               </p>
             }
+            @if (o.driverRating) {
+              <div class="driver-rating">
+                <span class="ui-muted small">تقييم العميل</span>
+                <app-star-rating [value]="o.driverRating" [showValue]="false"></app-star-rating>
+                @if (o.driverRatingComment) {
+                  <p class="driver-rating__comment">“{{ o.driverRatingComment }}”</p>
+                }
+              </div>
+            }
           } @else {
-            <p class="ui-muted mb-0"><i class="fa-solid fa-store" aria-hidden="true"></i> المحل بيوصّل بنفسه (مش متحوّل لمندوب)</p>
+            <p class="ui-muted mb-0">
+              @if (o.isStuck) {
+                <i class="fa-solid fa-triangle-exclamation text-danger" aria-hidden="true"></i> مستني دليفري حر — محدش قبله لسه
+              } @else {
+                <i class="fa-solid fa-store" aria-hidden="true"></i> مفيش مندوب ماسك الطلب
+              }
+            </p>
           }
         </div>
       </section>
@@ -242,7 +310,7 @@
         <div class="ui-card__header"><h3 id="timeline-title" class="ui-card__title">سجل الطلب</h3></div>
         <div class="ui-card__body">
           <ol class="timeline">
-            @for (t of timeline(); track t.label) {
+            @for (t of timeline(); track t.key) {
               <li class="timeline-item" [class.is-done]="!!t.at">
                 <span class="timeline-dot"><i [class]="t.icon" aria-hidden="true"></i></span>
                 <div class="min-w-0">

@@ -1,0 +1,93 @@
+<section class="ui-card" aria-labelledby="fw-title">
+  <div class="ui-card__header">
+    <div>
+      <h3 id="fw-title" class="ui-card__title"><i class="fa-solid fa-wallet" aria-hidden="true"></i> حساب الدليفري</h3>
+      <p class="ui-card__subtitle">أرباح التوصيل والكاش المحصّل بيتسجلوا أوتوماتيك مع كل طلب</p>
+    </div>
+    <button type="button" class="ui-btn ui-btn--primary ui-btn--sm" (click)="dialogOpen.set(true)" [disabled]="loading() && !wallet()">
+      <i class="fa-solid fa-scale-balanced" aria-hidden="true"></i> تسجيل تسوية
+    </button>
+  </div>
+
+  <div class="ui-card__body balance-row">
+    <app-driver-balance [balance]="balance()" size="lg"></app-driver-balance>
+    <ul class="legend" aria-label="معنى الرصيد">
+      <li><span class="sw tone-danger"></span> سالب = الدليفري معاه كاش للمنصة</li>
+      <li><span class="sw tone-success"></span> موجب = المنصة عليها مستحقات له</li>
+    </ul>
+  </div>
+
+  <div class="ui-table-wrap">
+    @if (loading() && wallet()) {
+      <div class="ui-progress" aria-hidden="true"></div>
+    }
+
+    @if (loading() && !wallet()) {
+      <app-table-skeleton [cols]="5" [rows]="4"></app-table-skeleton>
+    } @else if (error() && !wallet()) {
+      <app-state-view type="error" [compact]="true" title="تعذّر تحميل الحساب" [description]="error()" (retry)="load()"></app-state-view>
+    } @else if (!transactions()?.items?.length) {
+      <app-state-view [compact]="true" icon="fa-solid fa-receipt" title="لا توجد حركات على الحساب بعد"
+        description="أول ما الدليفري يوصّل طلب هتظهر الحركات هنا."></app-state-view>
+    } @else {
+      <table class="ui-table">
+        <thead>
+          <tr>
+            <th scope="col">الحركة</th>
+            <th scope="col">الطلب</th>
+            <th scope="col" class="is-num">المبلغ</th>
+            <th scope="col" class="is-num">الرصيد بعدها</th>
+            <th scope="col">التاريخ</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (t of transactions()!.items; track t.id) {
+            @let m = meta(t);
+            <tr>
+              <td>
+                <div class="tx">
+                  <span [class]="'tx-icon tone-' + m.tone"><i [class]="m.icon" aria-hidden="true"></i></span>
+                  <div class="min-w-0">
+                    <div class="ui-strong">
+                      {{ m.label }}
+                      @if (m.automatic) {
+                        <span class="auto" title="بتتسجل أوتوماتيك مع الطلب">تلقائي</span>
+                      }
+                    </div>
+                    @if (t.note) {
+                      <div class="tx-note" [title]="t.note">{{ t.note }}</div>
+                    } @else if (m.hint) {
+                      <div class="tx-note">{{ m.hint }}</div>
+                    }
+                  </div>
+                </div>
+              </td>
+              <td>
+                @if (t.orderId) {
+                  <a class="ui-link ui-ltr" [routerLink]="['/admin/talabat/orders', t.orderId]">#{{ t.orderId }}</a>
+                } @else {
+                  <span class="ui-muted">—</span>
+                }
+              </td>
+              <td class="is-num ui-strong ui-ltr" [class.is-pos]="t.amount > 0" [class.is-neg]="t.amount < 0">{{ signed(t.amount) }}</td>
+              <td class="is-num"><app-driver-balance [balance]="t.balanceAfter"></app-driver-balance></td>
+              <td><span [title]="t.createdAt | tDate">{{ t.createdAt | tDate: 'relative' }}</span></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+
+  @if (transactions(); as tx) {
+    @if (tx.totalItems > 0) {
+      <app-pager [page]="tx.page" [pageSize]="tx.pageSize" [total]="tx.totalItems" [totalPages]="tx.totalPages"
+        (pageChange)="load($event)"></app-pager>
+    }
+  }
+</section>
+
+@if (dialogOpen()) {
+  <app-settlement-dialog [driverId]="driverId()" [driverName]="driverName()" [balance]="balance()"
+    (closed)="dialogOpen.set(false)" (saved)="onSaved($event)" (conflict)="onConflict()"></app-settlement-dialog>
+}

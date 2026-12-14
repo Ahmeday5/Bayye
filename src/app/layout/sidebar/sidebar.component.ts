@@ -46,6 +46,7 @@ export class SidebarComponent implements OnInit {
     talabatVendors: this.talabat.pendingVendors(),
     talabatStores: this.talabat.pendingStores(),
     talabatFreelanceDrivers: this.talabat.pendingFreelanceDrivers(),
+    talabatStuckOrders: this.talabat.stuckOrders(),
   }));
 
   constructor() {

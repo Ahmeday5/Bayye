@@ -28,8 +28,12 @@ export class TalabatOverviewStore {
   readonly pendingStores = computed(() => this._stats()?.pendingStores ?? 0);
   /** دليفري حر مستني الموافقة */
   readonly pendingFreelanceDrivers = computed(() => this._stats()?.pendingFreelanceDrivers ?? 0);
+  /** طلبات متعطلة محدش من الدليفري الحر قبلها — محتاجة تدخّل */
+  readonly stuckOrders = computed(() => this._stats()?.stuckOrders ?? 0);
   /** إجمالي المهام المنتظرة من الأدمن */
-  readonly pendingTotal = computed(() => this.pendingVendors() + this.pendingStores() + this.pendingFreelanceDrivers());
+  readonly pendingTotal = computed(
+    () => this.pendingVendors() + this.pendingStores() + this.pendingFreelanceDrivers() + this.stuckOrders(),
+  );
 
   /** تحميل لو مفيش بيانات أو البيانات أقدم من maxAgeMs */
   ensureLoaded(maxAgeMs = 60_000, silent = false): void {

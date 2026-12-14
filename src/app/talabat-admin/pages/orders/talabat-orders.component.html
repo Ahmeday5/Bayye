@@ -60,6 +60,14 @@
     }
   </div>
 
+  @if (overview.stuckOrders()) {
+    <a class="stuck-banner" routerLink="/admin/talabat/orders/stuck">
+      <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+      <span><strong>{{ overview.stuckOrders() }}</strong> طلب متعطل محدش من الدليفري الحر قبله</span>
+      <span class="stuck-banner__cta">تدخّل <i class="fa-solid fa-arrow-left" aria-hidden="true"></i></span>
+    </a>
+  }
+
   @if (list.filters().freelanceDriverId; as fid) {
     <div class="active-filter" role="status">
       <i class="fa-solid fa-id-card" aria-hidden="true"></i>
@@ -111,7 +119,7 @@
         </thead>
         <tbody>
           @for (o of r.items; track o.id) {
-            <tr (click)="open(o)">
+            <tr [class.is-stuck]="o.isStuck" (click)="open(o)">
               <td>
                 <a class="ui-strong text-decoration-none ui-ltr" [routerLink]="['/admin/talabat/orders', o.id]"
                   (click)="$event.stopPropagation()">#{{ o.id }}</a>
@@ -147,13 +155,25 @@
                     <app-driver-type-chip [type]="o.driver.driverType"></app-driver-type-chip>
                   </div>
                   <div class="ui-entity__meta ui-ltr text-end">{{ o.driver.phoneNumber }}</div>
+                } @else if (o.isStuck) {
+                  <span class="stuck-tag">مستني دليفري</span>
                 } @else {
-                  <span class="ui-muted">المحل</span>
+                  <span class="ui-muted">—</span>
                 }
               </td>
-              <td><app-payment-method [method]="o.paymentMethod"></app-payment-method></td>
+              <td>
+                <app-payment-method [method]="o.paymentMethod"></app-payment-method>
+                @if (o.paymentMethod === 'WalletAndCash' && o.cashToCollect) {
+                  <div class="ui-entity__meta">كاش {{ o.cashToCollect | egp }}</div>
+                }
+              </td>
               <td class="is-num ui-strong">{{ o.total | egp }}</td>
-              <td><app-order-status-badge [status]="o.status"></app-order-status-badge></td>
+              <td>
+                <app-order-status-badge [status]="o.status"></app-order-status-badge>
+                @if (o.isStuck) {
+                  <div class="stuck-tag"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> متعطل</div>
+                }
+              </td>
             </tr>
           }
         </tbody>

@@ -6,6 +6,8 @@ import { SILENT_HTTP_ERRORS } from '../../services/auth.interceptor';
 import { toParams } from './http-params';
 import {
   ApiResponse,
+  AssignFreelanceDriverRequest,
+  CancelOrderRequest,
   DriverDto,
   DriverFilters,
   MessageResponse,
@@ -109,5 +111,30 @@ export class TalabatAdminService {
     return this.http
       .get<ApiResponse<OrderDto>>(`${this.url}/orders/${orderId}`)
       .pipe(map((r) => r.data));
+  }
+
+  // ---------------- تدخّل الأدمن في الطلبات ----------------
+
+  /**
+   * طلبات اتبعتت للدليفري الحر ومحدش قبلها بعد إعادة الإرسال (escalated).
+   * array كاملة (مش paged) مرتّبة من الأقدم — كل عنصر بنفس شكل طلب الأدمن الكامل.
+   */
+  getStuckOrders(): Observable<OrderDto[]> {
+    return this.http.get<ApiResponse<OrderDto[]>>(`${this.url}/orders/stuck`).pipe(map((r) => r.data ?? []));
+  }
+
+  /**
+   * id = يعيّن الدليفري ده (لازم يكون Approved) ، null = يشيل الدليفري الحالي والطلب يرجع يتبعت للكل.
+   * 400 لو المحل عنده مناديب خاصين — 409 لو الطلب اتغيّر من شوية.
+   */
+  setOrderFreelanceDriver(orderId: number, freelanceDriverId: number | null): Observable<MessageResponse> {
+    const body: AssignFreelanceDriverRequest = { freelanceDriverId };
+    return this.http.put<MessageResponse>(`${this.url}/orders/${orderId}/freelanceDriver`, body);
+  }
+
+  /** بيرجّع المخزون، ويرد walletAmount لمحفظة العميل لو دفع منها، وبيبعت إشعار */
+  cancelOrder(orderId: number, reason: string): Observable<MessageResponse> {
+    const body: CancelOrderRequest = { reason };
+    return this.http.post<MessageResponse>(`${this.url}/orders/${orderId}/cancel`, body);
   }
 }

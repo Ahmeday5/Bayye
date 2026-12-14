@@ -3,7 +3,12 @@
  * لإضافة صفحة جديدة: أضفها هنا بس.
  */
 
-export type NavBadgeKey = 'talabatPending' | 'talabatVendors' | 'talabatStores' | 'talabatFreelanceDrivers';
+export type NavBadgeKey =
+  | 'talabatPending'
+  | 'talabatVendors'
+  | 'talabatStores'
+  | 'talabatFreelanceDrivers'
+  | 'talabatStuckOrders';
 
 export interface NavItem {
   id: string;
@@ -89,6 +94,14 @@ export const NAV_SECTIONS: NavSection[] = [
           },
           { id: 'talabat-orders', label: 'الطلبات', icon: 'fa-solid fa-receipt', path: '/admin/talabat/orders' },
           {
+            id: 'talabat-stuck-orders',
+            label: 'الطلبات المتعطلة',
+            icon: 'fa-solid fa-triangle-exclamation',
+            path: '/admin/talabat/orders/stuck',
+            badge: 'talabatStuckOrders',
+            keywords: ['متعطل', 'تعيين دليفري', 'إلغاء طلب', 'stuck'],
+          },
+          {
             id: 'talabat-drivers',
             label: 'مناديب المحلات',
             icon: 'fa-solid fa-person-biking',
@@ -108,7 +121,14 @@ export const NAV_SECTIONS: NavSection[] = [
             label: 'العملاء',
             icon: 'fa-solid fa-user-group',
             path: '/admin/talabat/clients',
-            keywords: ['محفظة', 'رصيد', 'شحن', 'عملاء طلبات'],
+            keywords: ['عملاء طلبات'],
+          },
+          {
+            id: 'talabat-wallets',
+            label: 'محافظ العملاء',
+            icon: 'fa-solid fa-wallet',
+            path: '/admin/talabat/wallets',
+            keywords: ['محفظة', 'رصيد', 'شحن', 'خصم', 'wallet'],
           },
           {
             id: 'talabat-categories',

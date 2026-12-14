@@ -163,50 +163,6 @@
 }
 
 // ---------- Wallet ----------
-.tx {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.tx-icon {
-  flex: none;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: var(--c-neutral-bg);
-  color: var(--c-text-3);
-
-  &.is-pos {
-    background: var(--c-success-bg);
-    color: var(--c-success);
-  }
-
-  &.is-neg {
-    background: var(--c-danger-bg);
-    color: var(--c-danger);
-  }
-}
-
-.tx-note {
-  white-space: normal;
-  max-width: 340px;
-}
-
-.amount {
-  font-weight: 700;
-
-  &.is-pos {
-    color: var(--c-success);
-  }
-
-  &.is-neg {
-    color: var(--c-danger);
-  }
-}
-
 // ---------- Orders ----------
 .orders {
   list-style: none;

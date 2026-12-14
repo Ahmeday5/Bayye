@@ -30,11 +30,21 @@
           <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
           <div>
             <strong>لا توجد مهام معلّقة</strong>
-            <span>كل أصحاب المحلات مفعّلين، وكل المحلات والدليفري الحر اتراجعوا.</span>
+            <span>كل أصحاب المحلات مفعّلين، المحلات والدليفري الحر اتراجعوا، ومفيش طلبات متعطلة.</span>
           </div>
         </div>
       } @else {
         <div class="todo-grid">
+          @if (s.stuckOrders) {
+            <a class="todo todo--danger" routerLink="/admin/talabat/orders/stuck">
+              <span class="todo-icon"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
+              <span class="todo-body">
+                <span class="todo-value">{{ s.stuckOrders | int }}</span>
+                <span class="todo-label">طلبات متعطلة محدش من الدليفري قبلها</span>
+              </span>
+              <span class="todo-cta">تدخّل <i class="fa-solid fa-arrow-left" aria-hidden="true"></i></span>
+            </a>
+          }
           <a class="todo" [class.is-zero]="!s.pendingVendors" routerLink="/admin/talabat/vendors" [queryParams]="{ isActive: false }">
             <span class="todo-icon"><i class="fa-solid fa-user-clock" aria-hidden="true"></i></span>
             <span class="todo-body">
@@ -109,14 +119,41 @@
             <span class="kpi-foot is-warn">{{ s.pendingVendors | int }} بانتظار التفعيل</span>
           }
         </a>
+      </div>
+    </section>
+
+    <!-- ========== الدليفري الحر ========== -->
+    <section aria-labelledby="fl-title" class="section">
+      <h2 id="fl-title" class="section-title">الدليفري الحر</h2>
+      <div class="kpi-grid">
         <a class="ui-card kpi kpi--link" routerLink="/admin/talabat/freelance-drivers" [queryParams]="{ status: 'Approved' }">
-          <span class="kpi-label"><i class="fa-solid fa-id-card" aria-hidden="true"></i> الدليفري الحر</span>
+          <span class="kpi-label"><i class="fa-solid fa-id-card" aria-hidden="true"></i> متوافق عليهم</span>
           <span class="kpi-value">{{ s.approvedFreelanceDrivers | int }}</span>
+          <span class="kpi-foot">دليفري شغال على المنصة</span>
+        </a>
+        <a class="ui-card kpi kpi--link" routerLink="/admin/talabat/freelance-drivers" [queryParams]="{ status: 'Pending' }">
+          <span class="kpi-label"><i class="fa-solid fa-user-clock" aria-hidden="true"></i> طلبات تسجيل</span>
+          <span class="kpi-value">{{ s.pendingFreelanceDrivers | int }}</span>
           @if (s.pendingFreelanceDrivers) {
-            <span class="kpi-foot is-warn">{{ s.pendingFreelanceDrivers | int }} مستني الموافقة</span>
+            <span class="kpi-foot is-warn">مستنية مراجعة المستندات</span>
           } @else {
-            <span class="kpi-foot">متوافق عليهم</span>
+            <span class="kpi-foot">مفيش حد مستني</span>
           }
+        </a>
+        <a class="ui-card kpi kpi--link" routerLink="/admin/talabat/orders/stuck">
+          <span class="kpi-label"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> طلبات متعطلة</span>
+          <span class="kpi-value" [class.is-bad]="s.stuckOrders">{{ s.stuckOrders | int }}</span>
+          <span class="kpi-foot" [class.is-warn]="s.stuckOrders">{{ s.stuckOrders ? 'محتاجة تعيين دليفري أو إلغاء' : 'كل الطلبات لقت دليفري' }}</span>
+        </a>
+        <a class="ui-card kpi kpi--link kpi--owes" routerLink="/admin/talabat/freelance-drivers" [queryParams]="{ balance: 'owes' }">
+          <span class="kpi-label"><i class="fa-solid fa-hand-holding-dollar" aria-hidden="true"></i> كاش مع الدليفري للمنصة</span>
+          <span class="kpi-value"><span class="ui-ltr">{{ s.cashHeldByFreelanceDrivers | amount }}</span> <small class="kpi-unit">ج.م</small></span>
+          <span class="kpi-foot">لازم يتحصّل منهم</span>
+        </a>
+        <a class="ui-card kpi kpi--link kpi--owed" routerLink="/admin/talabat/freelance-drivers" [queryParams]="{ balance: 'owed' }">
+          <span class="kpi-label"><i class="fa-solid fa-money-check-dollar" aria-hidden="true"></i> مستحقات للدليفري</span>
+          <span class="kpi-value"><span class="ui-ltr">{{ s.owedToFreelanceDrivers | amount }}</span> <small class="kpi-unit">ج.م</small></span>
+          <span class="kpi-foot">على المنصة تدفعها</span>
         </a>
       </div>
     </section>

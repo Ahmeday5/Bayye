@@ -1,0 +1,94 @@
+<a routerLink="/admin/talabat/orders" class="ui-btn ui-btn--ghost ui-btn--sm back">
+  <i class="fa-solid fa-arrow-right" aria-hidden="true"></i> كل الطلبات
+</a>
+
+<section class="ui-card" aria-labelledby="stuck-title">
+  <div class="ui-card__header">
+    <div>
+      <h3 id="stuck-title" class="ui-card__title">
+        <i class="fa-solid fa-triangle-exclamation text-danger" aria-hidden="true"></i> الطلبات المتعطلة
+      </h3>
+      <p class="ui-card__subtitle">
+        @if (orders()?.length) {
+          {{ orders()!.length }} طلب · الأقدم الأول ·
+        }
+        اتبعتت للدليفري الحر ومحدش قبلها حتى بعد إعادة الإرسال — عيّن دليفري بنفسك أو ألغي الطلب.
+      </p>
+    </div>
+    <button type="button" class="ui-btn ui-btn--sm" [disabled]="loading()" (click)="refresh()">
+      <i class="fa-solid fa-rotate-right" [class.fa-spin]="refreshing()" aria-hidden="true"></i> تحديث
+    </button>
+  </div>
+
+  <div class="ui-table-wrap">
+    @if (refreshing()) {
+      <div class="ui-progress" aria-hidden="true"></div>
+    }
+
+    @if (initialLoading()) {
+      <app-table-skeleton [cols]="6"></app-table-skeleton>
+    } @else if (error() && !orders()) {
+      <app-state-view type="error" title="تعذّر تحميل الطلبات المتعطلة" [description]="error()" (retry)="load()"></app-state-view>
+    } @else if (!orders()?.length) {
+      <app-state-view icon="fa-solid fa-circle-check" title="مفيش طلبات متعطلة"
+        description="كل الطلبات اللي اتبعتت للدليفري الحر لقت حد يقبلها. الصفحة بتتحدّث لوحدها كل دقيقة."></app-state-view>
+    } @else {
+      <table class="ui-table ui-table--clickable">
+        <thead>
+          <tr>
+            <th scope="col">الطلب</th>
+            <th scope="col">المحل</th>
+            <th scope="col">العميل</th>
+            <th scope="col">الدفع</th>
+            <th scope="col">الحالة</th>
+            <th scope="col"><span class="ui-visually-hidden">إجراءات</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (o of orders(); track o.id) {
+            <tr (click)="open(o)">
+              <td>
+                <a class="ui-strong text-decoration-none ui-ltr" [routerLink]="['/admin/talabat/orders', o.id]"
+                  (click)="$event.stopPropagation()">#{{ o.id }}</a>
+                <div class="age" [title]="o.createdAt | tDate">
+                  <i class="fa-regular fa-clock" aria-hidden="true"></i> {{ o.createdAt | tDate: 'relative' }}
+                </div>
+              </td>
+              <td>
+                <div class="ui-entity">
+                  @if (o.storeLogoUrl) {
+                    <img class="ui-entity__media" [src]="o.storeLogoUrl" alt="" loading="lazy" />
+                  } @else {
+                    <span class="ui-entity__media"><i class="fa-solid fa-store" aria-hidden="true"></i></span>
+                  }
+                  <div class="min-w-0">
+                    <div class="ui-entity__title">{{ o.storeName }}</div>
+                    <div class="ui-entity__meta">{{ o.branchName }}</div>
+                    @if (o.branchPhone) {
+                      <a class="ui-link ui-ltr small" [href]="'tel:' + o.branchPhone" (click)="$event.stopPropagation()">{{ o.branchPhone }}</a>
+                    }
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div class="ui-strong">{{ o.clientName || 'عميل #' + o.clientId }}</div>
+                @if (o.clientPhone) {
+                  <a class="ui-link ui-ltr small" [href]="'tel:' + o.clientPhone" (click)="$event.stopPropagation()">{{ o.clientPhone }}</a>
+                }
+                <div class="ui-entity__meta">{{ itemsCount(o) }} قطعة · {{ o.distanceKm.toFixed(1) }} كم</div>
+              </td>
+              <td>
+                <div class="ui-strong">{{ o.total | egp }}</div>
+                <app-payment-method [method]="o.paymentMethod"></app-payment-method>
+              </td>
+              <td><app-order-status-badge [status]="o.status"></app-order-status-badge></td>
+              <td class="actions-cell">
+                <app-order-admin-actions [order]="o" [compact]="true" (changed)="refresh()"></app-order-admin-actions>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+</section>

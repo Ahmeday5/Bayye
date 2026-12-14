@@ -8,13 +8,14 @@ import {
   ApiResponse,
   ClientDetailsDto,
   ClientFilters,
-  ClientWalletDto,
   MessageResponse,
   PagedResult,
-  WalletAdjustRequest,
 } from './talabat.models';
 
-/** عملاء طلبات (TalabatClient): القائمة، التفاصيل، الإيقاف، والمحفظة */
+/**
+ * عملاء طلبات (TalabatClient): القائمة، التفاصيل، الإيقاف.
+ * المحفظة اتنقلت لـ Order Dashboard ⇐ TalabatClientWalletService.
+ */
 @Injectable({ providedIn: 'root' })
 export class TalabatAdminClientsService {
   private readonly http = inject(HttpClient);
@@ -33,16 +34,5 @@ export class TalabatAdminClientsService {
   /** العميل الموقوف لا يستطيع تسجيل الدخول أو الطلب */
   setActive(clientId: number, isActive: boolean): Observable<MessageResponse> {
     return this.http.put<MessageResponse>(`${this.url}/${clientId}/active`, null, { params: toParams({ isActive }) });
-  }
-
-  getWallet(clientId: number, page: number, pageSize: number): Observable<ClientWalletDto> {
-    return this.http
-      .get<ApiResponse<ClientWalletDto>>(`${this.url}/${clientId}/wallet`, { params: toParams({ page, pageSize }) })
-      .pipe(map((r) => r.data));
-  }
-
-  /** amount موجب = شحن، سالب = خصم */
-  adjustWallet(clientId: number, body: WalletAdjustRequest): Observable<ApiResponse<{ walletBalance: number }>> {
-    return this.http.post<ApiResponse<{ walletBalance: number }>>(`${this.url}/${clientId}/wallet`, body);
   }
 }

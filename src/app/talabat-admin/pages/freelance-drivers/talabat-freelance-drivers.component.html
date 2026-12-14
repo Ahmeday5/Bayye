@@ -34,6 +34,17 @@
         }
       </div>
     </div>
+    <div class="ui-field">
+      <span class="ui-label">الحساب</span>
+      <div class="ui-segmented" role="radiogroup" aria-label="تصفية حسب الحساب">
+        @for (o of balanceOptions; track o.value) {
+          <button type="button" role="radio" [class.is-active]="list.filters().balance === o.value"
+            [attr.aria-checked]="list.filters().balance === o.value" (click)="list.patch({ balance: o.value })">
+            {{ o.label }}
+          </button>
+        }
+      </div>
+    </div>
     @if (list.hasActiveFilters()) {
       <button type="button" class="ui-btn ui-btn--ghost" (click)="list.reset()">
         <i class="fa-solid fa-filter-circle-xmark" aria-hidden="true"></i> مسح الفلاتر
@@ -47,7 +58,7 @@
     }
 
     @if (list.initialLoading()) {
-      <app-table-skeleton [cols]="8"></app-table-skeleton>
+      <app-table-skeleton [cols]="10"></app-table-skeleton>
     } @else if (list.status() === 'error' && !list.result()) {
       <app-state-view type="error" title="تعذّر تحميل الدليفري الحر" [description]="list.error()" (retry)="list.reload()"></app-state-view>
     } @else if (list.isEmpty()) {
@@ -68,6 +79,8 @@
             <th scope="col">الحالة</th>
             <th scope="col">التوفّر</th>
             <th scope="col" class="is-num">طلبات معاه</th>
+            <th scope="col">الحساب</th>
+            <th scope="col">التقييم</th>
             <th scope="col">التسجيل</th>
             <th scope="col"><span class="ui-visually-hidden">إجراءات</span></th>
           </tr>
@@ -122,6 +135,8 @@
                   routerLink="/admin/talabat/orders" [queryParams]="{ freelanceDriverId: d.id }"
                   title="كل طلبات الدليفري ده" (click)="$event.stopPropagation()">{{ d.activeOrdersCount }}</a>
               </td>
+              <td><app-driver-balance [balance]="d.balance"></app-driver-balance></td>
+              <td><app-star-rating [value]="d.averageRating" [count]="d.ratingsCount" emptyText="—"></app-star-rating></td>
               <td>
                 <span [title]="d.createdAt | tDate">{{ d.createdAt | tDate: 'date' }}</span>
                 <div class="ui-entity__meta">

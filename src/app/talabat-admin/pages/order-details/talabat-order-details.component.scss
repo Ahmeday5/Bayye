@@ -46,6 +46,8 @@
 
 .head-actions {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
 }
 
@@ -391,4 +393,84 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
+}
+
+.call {
+  margin-inline-start: auto;
+  flex: none;
+}
+
+.driver-rating {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--c-border);
+}
+
+.driver-rating__comment {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--c-text-2);
+  font-size: 13px;
+}
+
+// طلب متعطل — محدش من الدليفري الحر قبله
+.stuck {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin-bottom: 16px;
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  border: 1px solid var(--c-danger-border);
+  border-inline-start: 4px solid var(--c-danger);
+  background: var(--c-danger-bg);
+  color: var(--c-danger);
+
+  i {
+    margin-top: 3px;
+    font-size: 18px;
+  }
+
+  div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  span {
+    color: var(--c-text-2);
+    font-size: 14px;
+  }
+}
+
+.is-pos {
+  color: var(--c-success);
+  font-weight: 700;
+}
+
+.is-warn {
+  color: var(--c-warning);
+  font-weight: 700;
+}
+
+.split {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--c-border);
+}
+
+.split-title {
+  margin-bottom: 6px;
+  color: var(--c-text-2);
+  font-size: 13px;
+  font-weight: 700;
+
+  i {
+    margin-inline-end: 4px;
+    color: var(--c-text-3);
+  }
 }

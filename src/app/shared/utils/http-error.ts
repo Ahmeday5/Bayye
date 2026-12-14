@@ -27,3 +27,11 @@ export function extractErrorMessage(err: unknown, fallback = 'حدث خطأ غي
       return err.status >= 500 ? 'حدث خطأ في الخادم. حاول مرة أخرى بعد قليل.' : fallback;
   }
 }
+
+/**
+ * 409 = البيانات اتغيّرت من شوية (الطلب / الرصيد اتعدّل من مكان تاني):
+ * الصح إننا نعرض رسالة السيرفر ونعيد تحميل البيانات بدل ما نعيد نفس العملية.
+ */
+export function isConflict(err: unknown): boolean {
+  return err instanceof HttpErrorResponse && err.status === 409;
+}

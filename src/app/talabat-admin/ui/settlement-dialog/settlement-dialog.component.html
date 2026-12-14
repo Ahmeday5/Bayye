@@ -1,0 +1,119 @@
+<div class="backdrop" (click)="close()" aria-hidden="true"></div>
+<form class="dialog ui-scope" role="dialog" aria-modal="true" aria-labelledby="st-title" [formGroup]="form"
+  (ngSubmit)="submit()" novalidate>
+  <header class="head">
+    <div>
+      <h2 id="st-title" class="title">تسجيل تسوية</h2>
+      <p class="sub">{{ driverName() }}</p>
+    </div>
+    <button type="button" class="ui-btn ui-btn--ghost ui-btn--icon" aria-label="إغلاق" (click)="close()" [disabled]="submitting()">
+      <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+    </button>
+  </header>
+
+  <div class="body">
+    <!-- نوع التسوية -->
+    <div class="dir types" role="radiogroup" aria-label="نوع التسوية">
+      @for (t of types; track t) {
+        <button type="button" role="radio" class="dir-btn type-btn" [class.is-active]="type() === t"
+          [attr.aria-checked]="type() === t" (click)="setType(t)">
+          <i [class]="typeMeta[t].icon" aria-hidden="true"></i>
+          <span>{{ typeMeta[t].label }}</span>
+        </button>
+      }
+    </div>
+    <p class="type-desc"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> {{ meta().description }}</p>
+
+    @if (isAdjustment()) {
+      <div class="dir" role="radiogroup" aria-label="اتجاه التعديل">
+        <button type="button" role="radio" class="dir-btn is-topup" [class.is-active]="form.controls.sign.value === 'add'"
+          [attr.aria-checked]="form.controls.sign.value === 'add'" (click)="setSign('add')">
+          <i class="fa-solid fa-plus" aria-hidden="true"></i> زيادة لحسابه
+        </button>
+        <button type="button" role="radio" class="dir-btn is-deduct" [class.is-active]="form.controls.sign.value === 'deduct'"
+          [attr.aria-checked]="form.controls.sign.value === 'deduct'" (click)="setSign('deduct')">
+          <i class="fa-solid fa-minus" aria-hidden="true"></i> خصم من حسابه
+        </button>
+      </div>
+    }
+
+    <!-- المبلغ -->
+    <div class="ui-field">
+      <label class="ui-label" for="st-amount">المبلغ (ج.م)</label>
+      <div class="amount-wrap">
+        <span class="amount-sign" [class.is-deduct]="delta() < 0" aria-hidden="true">{{ delta() < 0 ? '−' : '+' }}</span>
+        <input #amountInput id="st-amount" type="number" inputmode="decimal" min="0.01" step="0.01" class="ui-input amount-input"
+          formControlName="amount" placeholder="0.00"
+          [attr.aria-invalid]="form.controls.amount.touched && form.controls.amount.invalid" aria-describedby="st-amount-err" />
+      </div>
+      <div id="st-amount-err" class="field-err" aria-live="polite">
+        @if (hasError('required')) {
+          أدخل المبلغ
+        } @else if (hasError('min')) {
+          المبلغ لازم يكون أكبر من صفر
+        } @else if (hasError('max')) {
+          المبلغ كبير جدًا
+        } @else if (hasError('decimals')) {
+          رقمين عشريين بحد أقصى
+        }
+      </div>
+      @if (settleAll() !== null) {
+        <button type="button" class="link-btn" (click)="fillSettleAll()">
+          تسوية الحساب بالكامل ({{ formatMoney(settleAll()) }})
+        </button>
+      }
+    </div>
+
+    <!-- الملاحظة -->
+    <div class="ui-field">
+      <label class="ui-label" for="st-note">
+        ملاحظة
+        @if (meta().noteRequired) {
+          <span class="req">(إجبارية — سبب التعديل)</span>
+        } @else {
+          <span class="ui-muted">(اختياري)</span>
+        }
+      </label>
+      <textarea id="st-note" class="ui-input note" rows="2" formControlName="note" [attr.maxlength]="noteMax"
+        [placeholder]="meta().noteRequired ? 'مثال: تعويض عن طلب #1032 اتلغى بعد ما خرج' : 'مثال: إيصال رقم 551'"
+        [attr.aria-invalid]="showNoteError()" aria-describedby="st-note-err"></textarea>
+      <div id="st-note-err" class="field-err" aria-live="polite">
+        @if (showNoteError()) {
+          اكتب سبب التعديل
+        }
+      </div>
+    </div>
+
+    <!-- ملخص قبل التأكيد -->
+    <dl class="summary" aria-live="polite">
+      <div>
+        <dt>الرصيد الحالي</dt>
+        <dd [class.is-neg]="current().kind === 'owes'" [class.is-pos]="current().kind === 'owed'">{{ current().label }}</dd>
+      </div>
+      <div>
+        <dt>أثر العملية</dt>
+        <dd [class.is-pos]="delta() > 0" [class.is-neg]="delta() < 0">
+          <span class="ui-ltr">{{ delta() > 0 ? '+' : delta() < 0 ? '−' : '' }}{{ formatAmount(delta() < 0 ? -delta() : delta()) }}</span> ج.م
+        </dd>
+      </div>
+      <div class="is-total">
+        <dt>الرصيد بعد العملية</dt>
+        <dd [class.is-neg]="after().kind === 'owes'" [class.is-pos]="after().kind === 'owed'">{{ after().label }}</dd>
+      </div>
+    </dl>
+
+    @if (serverError()) {
+      <div class="server-err" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i> {{ serverError() }}</div>
+    }
+  </div>
+
+  <footer class="foot">
+    <button type="button" class="ui-btn" (click)="close()" [disabled]="submitting()">إلغاء</button>
+    <button type="submit" class="ui-btn ui-btn--primary" [disabled]="submitting() || requestAmount() === 0">
+      @if (submitting()) {
+        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+      }
+      تسجيل التسوية
+    </button>
+  </footer>
+</form>

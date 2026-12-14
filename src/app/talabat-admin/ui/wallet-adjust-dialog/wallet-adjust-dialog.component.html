@@ -37,7 +37,7 @@
         } @else if (hasError('amount', 'min')) {
           المبلغ لازم يكون أكبر من صفر
         } @else if (hasError('amount', 'max')) {
-          المبلغ كبير جدًا
+          أقصى مبلغ للعملية الواحدة {{ formatMoney(limit) }}
         } @else if (hasError('amount', 'decimals')) {
           رقمين عشريين بحد أقصى
         } @else if (overdraft()) {
@@ -50,7 +50,7 @@
     </div>
 
     <div class="ui-field">
-      <label class="ui-label" for="wa-note">ملاحظة <span class="ui-muted">(اختياري — تظهر في سجل المحفظة)</span></label>
+      <label class="ui-label" for="wa-note">ملاحظة <span class="ui-muted">(اختياري — تظهر في سجل المحفظة، وإيميلك بيتسجّل تلقائيًا)</span></label>
       <textarea id="wa-note" class="ui-input note" rows="2" formControlName="note" maxlength="500"
         placeholder="مثال: تعويض عن تأخير طلب #1032"></textarea>
     </div>

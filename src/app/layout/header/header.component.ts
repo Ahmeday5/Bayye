@@ -26,7 +26,7 @@ interface Notification {
   title: string;
   description: string;
   link: string;
-  query: Record<string, string>;
+  query?: Record<string, string>;
 }
 
 type Menu = 'notifications' | 'user' | null;
@@ -72,6 +72,16 @@ export class HeaderComponent {
     const vendors = this.talabat.pendingVendors();
     const stores = this.talabat.pendingStores();
     const freelance = this.talabat.pendingFreelanceDrivers();
+    const stuck = this.talabat.stuckOrders();
+    if (stuck) {
+      list.push({
+        id: 'stuck-orders',
+        icon: 'fa-solid fa-triangle-exclamation',
+        title: `${stuck} ${stuck === 1 ? 'طلب متعطل' : 'طلبات متعطلة'}`,
+        description: 'محدش من الدليفري الحر قبلها — عيّن دليفري أو ألغي',
+        link: '/admin/talabat/orders/stuck',
+      });
+    }
     if (vendors) {
       list.push({
         id: 'vendors',

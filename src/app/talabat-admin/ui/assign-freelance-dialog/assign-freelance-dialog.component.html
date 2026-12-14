@@ -1,0 +1,98 @@
+<div class="backdrop" (click)="close()" aria-hidden="true"></div>
+<div class="dialog ui-scope" role="dialog" aria-modal="true" aria-labelledby="af-title">
+  <header class="head">
+    <div>
+      <h2 id="af-title" class="title">{{ isChange() ? 'تغيير الدليفري الحر' : 'تعيين دليفري حر' }}</h2>
+      <p class="sub">طلب <span class="ui-ltr">#{{ order().id }}</span> · {{ order().storeName }} — {{ order().branchName }}</p>
+    </div>
+    <button type="button" class="ui-btn ui-btn--ghost ui-btn--icon" aria-label="إغلاق" (click)="close()" [disabled]="submitting()">
+      <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+    </button>
+  </header>
+
+  <div class="body">
+    @if (order().driver; as current) {
+      @if (isChange()) {
+        <div class="warn-box">
+          <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+          الطلب حاليًا مع {{ current.fullName }} — التعيين هيشيله ويحوّل الطلب للدليفري اللي هتختاره.
+        </div>
+      }
+    }
+
+    <app-search-input placeholder="ابحث بالاسم، الموبايل أو رقم اللوحة" [value]="query()" (search)="onSearch($event)"></app-search-input>
+    <p class="hint-line">
+      <i class="fa-solid fa-filter" aria-hidden="true"></i> بيظهر بس الدليفري المتوافق عليه والمتاح دلوقتي
+      @if (state().status === 'ready') {
+        · {{ candidates().length }} نتيجة
+      }
+    </p>
+
+    <div class="results" role="listbox" aria-label="الدليفري المتاح" [attr.aria-busy]="state().status === 'loading'">
+      @if (state().status === 'loading' && !candidates().length) {
+        @for (i of [1, 2, 3]; track i) {
+          <div class="row row--sk"><span class="ui-skeleton" [style.width.%]="80 - i * 10"></span></div>
+        }
+      } @else if (state().status === 'error') {
+        <app-state-view type="error" [compact]="true" title="تعذّر تحميل الدليفري"
+          [description]="errorMessage()" (retry)="retry()"></app-state-view>
+      } @else if (!candidates().length) {
+        <app-state-view [compact]="true" icon="fa-solid fa-person-biking"
+          [title]="query() ? 'مفيش نتائج مطابقة' : 'مفيش دليفري حر متاح دلوقتي'"
+          [description]="query() ? 'جرّب اسم أو رقم تاني.' : 'استنى شوية أو اسحب الدليفري الحالي عشان الطلب يرجع يتبعت للكل.'"></app-state-view>
+      } @else {
+        @if (state().status === 'loading') {
+          <div class="ui-progress" aria-hidden="true"></div>
+        }
+        @for (d of candidates(); track d.id) {
+          <button type="button" role="option" class="row" [class.is-selected]="selectedId() === d.id"
+            [attr.aria-selected]="selectedId() === d.id" (click)="select(d)">
+            @if (d.imageUrl) {
+              <img class="ui-entity__media ui-entity__media--round" [src]="d.imageUrl" alt="" loading="lazy" />
+            } @else {
+              <span class="ui-entity__media ui-entity__media--round" aria-hidden="true">{{ initials(d.fullName) }}</span>
+            }
+            <span class="row-main">
+              <span class="row-title">{{ d.fullName }}</span>
+              <span class="row-meta">
+                <span class="ui-ltr">{{ d.phoneNumber }}</span>
+                @if (d.vehicleType || d.vehiclePlate) {
+                  · {{ d.vehicleType }} {{ d.vehiclePlate }}
+                }
+              </span>
+              <span class="row-meta">
+                <app-star-rating [value]="d.averageRating" [count]="d.ratingsCount" emptyText="بدون تقييم"></app-star-rating>
+                · {{ d.activeOrdersCount ? 'معاه ' + d.activeOrdersCount + ' طلب' : 'فاضي' }}
+                @if (d.locationUpdatedAt) {
+                  · موقعه {{ d.locationUpdatedAt | tDate: 'relative' }}
+                }
+              </span>
+            </span>
+            <span class="row-side">
+              <app-driver-balance [balance]="d.balance"></app-driver-balance>
+              <span class="check" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+            </span>
+          </button>
+        }
+      }
+    </div>
+
+    @if (serverError()) {
+      <div class="server-err" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i> {{ serverError() }}</div>
+    }
+  </div>
+
+  <footer class="foot">
+    <button type="button" class="ui-btn" (click)="close()" [disabled]="submitting()">إلغاء</button>
+    <button type="button" class="ui-btn ui-btn--primary" [disabled]="!selected() || submitting()" (click)="submit()">
+      @if (submitting()) {
+        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+      }
+      @if (selected(); as s) {
+        تعيين {{ s.fullName }}
+      } @else {
+        اختار دليفري
+      }
+    </button>
+  </footer>
+</div>

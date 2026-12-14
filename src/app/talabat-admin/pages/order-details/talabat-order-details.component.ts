@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, HostListener, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { StateViewComponent } from '../../../shared/ui/state-view/state-view.component';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { extractErrorMessage } from '../../../shared/utils/http-error';
@@ -12,17 +13,15 @@ import {
   OrderStatusBadgeComponent,
   PaymentMethodComponent,
 } from '../../ui/status-badges';
-import { isFreelanceDriver } from '../../utils/freelance-driver';
+import { OrderAdminActionsComponent } from '../../ui/order-admin-actions/order-admin-actions.component';
+import { StarRatingComponent } from '../../ui/star-rating.component';
 import { MapPoint, TalabatMapComponent } from '../../ui/talabat-map/talabat-map.component';
+import { isFreelanceDriver } from '../../utils/freelance-driver';
+import { hasInterventions, isFinal } from '../../utils/order-intervention';
+import { TimelineEntry, orderTimeline } from '../../utils/order-timeline';
 import { formatDate, googleMapsUrl, hasValidLocation, initials } from '../../utils/talabat-format';
-import { ORDER_FLOW, ORDER_STATUS_META, TERMINAL_FAILURE } from '../../utils/talabat-labels';
+import { ORDER_FLOW, ORDER_STATUS_META, TERMINAL_FAILURE, paidFromWallet } from '../../utils/talabat-labels';
 import { EgpPipe, TalabatDatePipe } from '../../utils/talabat.pipes';
-
-interface TimelineEntry {
-  label: string;
-  icon: string;
-  at?: string;
-}
 
 interface Step {
   label: string;
@@ -30,7 +29,7 @@ interface Step {
   state: 'done' | 'current' | 'todo';
 }
 
-/** تفاصيل الطلب — عرض فقط للأدمن */
+/** تفاصيل الطلب للأدمن + التدخّل (تعيين / شيل دليفري حر، إلغاء) */
 @Component({
   selector: 'app-talabat-order-details',
   standalone: true,
@@ -43,6 +42,8 @@ interface Step {
     PaymentMethodComponent,
     CategoryChipComponent,
     DriverTypeChipComponent,
+    OrderAdminActionsComponent,
+    StarRatingComponent,
     EgpPipe,
     TalabatDatePipe,
   ],
@@ -60,6 +61,7 @@ export class TalabatOrderDetailsComponent implements OnInit {
   readonly error = signal('');
   readonly lightbox = signal(false);
   private orderId = 0;
+  private loadSub?: Subscription;
 
   readonly isFailed = computed(() => {
     const o = this.order();
@@ -96,34 +98,43 @@ export class TalabatOrderDetailsComponent implements OnInit {
     return this.isFreelance() ? { freelanceDriverId: d.id } : { driverId: d.id };
   });
 
-  /** سجل التوصيل — التواريخ اللي لسه ما حصلتش بتظهر "—" */
+  /** سجل الطلب بالأوقات (اللي حصل بالترتيب، وبعده الخطوات الجاية) */
   readonly timeline = computed<TimelineEntry[]>(() => {
     const o = this.order();
-    if (!o) return [];
-    const entries: TimelineEntry[] = [{ label: 'تم إنشاء الطلب', icon: 'fa-solid fa-receipt', at: o.createdAt }];
-    if (o.driver || o.assignedAt) {
-      const freelance = isFreelanceDriver(o.driver);
-      entries.push({
-        label: freelance ? 'قبله الدليفري الحر' : 'تم التحويل للمندوب',
-        icon: 'fa-solid fa-user-check',
-        at: o.assignedAt,
-      });
-      entries.push({
-        label: freelance ? 'استلم الدليفري الحر الطلب' : 'استلم المندوب الطلب',
-        icon: 'fa-solid fa-motorcycle',
-        at: o.pickedUpAt,
-      });
-    } else if (o.pickedUpAt) {
-      entries.push({ label: 'خرج للتوصيل', icon: 'fa-solid fa-motorcycle', at: o.pickedUpAt });
-    }
-    entries.push({ label: 'تم التوصيل', icon: 'fa-solid fa-circle-check', at: o.deliveredAt });
-    return entries;
+    return o ? orderTimeline(o) : [];
   });
 
-  /** آخر موقع للمندوب يظهر على الخريطة وقت ما الطلب في الطريق */
+  readonly canIntervene = computed(() => {
+    const o = this.order();
+    return !!o && hasInterventions(o);
+  });
+
+  // ---- الدفع ----
+  readonly payment = computed(() => {
+    const o = this.order();
+    if (!o) return null;
+    const fromWallet = paidFromWallet(o.paymentMethod);
+    const walletAmount = o.walletAmount ?? (o.paymentMethod === 'Wallet' ? o.total : 0);
+    const cashToCollect = o.cashToCollect ?? (o.paymentMethod === 'CashOnDelivery' ? o.total : 0);
+    return { fromWallet, walletAmount, cashToCollect };
+  });
+
+  /** ربح الدليفري الحر وعمولة المنصة — بيظهروا لو السيرفر بعتهم */
+  readonly deliverySplit = computed(() => {
+    const o = this.order();
+    if (!o || (o.driverEarning == null && o.platformDeliveryCommission == null)) return null;
+    return { driverEarning: o.driverEarning ?? null, commission: o.platformDeliveryCommission ?? null };
+  });
+
+  /** آخر موقع للمندوب على الخريطة طول ما الطلب شغال ومعاه lat/lng */
   readonly showDriverLocation = computed(() => {
     const o = this.order();
-    return !!o?.driver && o.status === 'OutForDelivery' && hasValidLocation(o.driver.latitude, o.driver.longitude);
+    return !!o?.driver && !isFinal(o) && hasValidLocation(o.driver.latitude, o.driver.longitude);
+  });
+
+  readonly driverMapsUrl = computed(() => {
+    const d = this.order()?.driver;
+    return d && this.showDriverLocation() ? googleMapsUrl(d.latitude!, d.longitude!) : null;
   });
 
   readonly mapPoints = computed<MapPoint[]>(() => {
@@ -171,15 +182,18 @@ export class TalabatOrderDetailsComponent implements OnInit {
   }
 
   load(): void {
+    this.loadSub?.unsubscribe();
     this.loading.set(true);
     this.error.set('');
-    this.api.getOrder(this.orderId).subscribe({
+    this.loadSub = this.api.getOrder(this.orderId).subscribe({
       next: (o) => {
         this.order.set({ ...o, items: o.items ?? [] });
         this.loading.set(false);
       },
       error: (err) => {
-        this.error.set(extractErrorMessage(err, 'تعذّر تحميل الطلب'));
+        // بعد إجراء: لو التحديث فشل نسيب البيانات القديمة ونبلّغ بس
+        if (this.order()) this.toast.error(extractErrorMessage(err, 'تعذّر تحديث الطلب'));
+        else this.error.set(extractErrorMessage(err, 'تعذّر تحميل الطلب'));
         this.loading.set(false);
       },
     });

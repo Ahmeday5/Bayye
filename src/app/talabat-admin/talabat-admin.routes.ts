@@ -88,12 +88,24 @@ export const TALABAT_ADMIN_ROUTES: Routes = [
         ],
       },
       {
+        path: 'wallets',
+        data: { breadcrumb: 'محافظ العملاء' },
+        loadComponent: () =>
+          import('./pages/client-wallets/talabat-client-wallets.component').then((m) => m.TalabatClientWalletsComponent),
+      },
+      {
         path: 'orders',
         data: { breadcrumb: 'الطلبات' },
         children: [
           {
             path: '',
             loadComponent: () => import('./pages/orders/talabat-orders.component').then((m) => m.TalabatOrdersComponent),
+          },
+          {
+            path: 'stuck',
+            data: { breadcrumb: 'الطلبات المتعطلة' },
+            loadComponent: () =>
+              import('./pages/stuck-orders/talabat-stuck-orders.component').then((m) => m.TalabatStuckOrdersComponent),
           },
           {
             path: ':orderId',

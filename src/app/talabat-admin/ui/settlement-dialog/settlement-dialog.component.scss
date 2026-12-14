@@ -1,0 +1,39 @@
+.dialog {
+  --dialog-w: 500px;
+}
+
+.types {
+  --dir-cols: 3;
+
+  @media (max-width: 480px) {
+    --dir-cols: 1;
+  }
+}
+
+.type-btn {
+  flex-direction: column;
+  gap: 4px;
+  min-height: 64px;
+  font-size: 13px;
+  text-align: center;
+
+  i {
+    font-size: 16px;
+  }
+}
+
+.type-desc {
+  margin: -6px 0 0;
+  color: var(--c-text-3);
+  font-size: 13px;
+
+  i {
+    margin-inline-end: 4px;
+  }
+}
+
+.req {
+  color: var(--c-danger);
+  font-size: 12px;
+  font-weight: 600;
+}

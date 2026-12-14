@@ -42,12 +42,14 @@
           } @else {
             <span class="ui-badge tone-neutral">مش متاح</span>
           }
+          <app-driver-balance [balance]="balance()"></app-driver-balance>
         </div>
         <div class="head-meta">
           <span><i class="fa-solid fa-phone" aria-hidden="true"></i>
             <a class="ui-link ui-ltr" [href]="'tel:' + d.phoneNumber">{{ d.phoneNumber }}</a>
           </span>
           <span><i class="fa-solid fa-calendar" aria-hidden="true"></i> سجّل {{ d.createdAt | tDate: 'date' }}</span>
+          <app-star-rating [value]="d.averageRating" [count]="d.ratingsCount"></app-star-rating>
           @if (d.reviewedAt) {
             <span><i class="fa-solid fa-user-check" aria-hidden="true"></i> آخر مراجعة {{ d.reviewedAt | tDate: 'relative' }}</span>
           }
@@ -124,6 +126,12 @@
           </ul>
         </div>
       </section>
+
+      @if (d.status !== 'Pending') {
+        <app-freelance-wallet-panel [driverId]="d.id" [driverName]="d.fullName" [initialBalance]="d.balance"
+          (balanceChange)="liveBalance.set($event)"></app-freelance-wallet-panel>
+        <app-freelance-ratings-panel [driverId]="d.id" [average]="d.averageRating" [count]="d.ratingsCount"></app-freelance-ratings-panel>
+      }
 
       <section class="ui-card" aria-labelledby="loc-title">
         <div class="ui-card__header">

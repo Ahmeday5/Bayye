@@ -6,6 +6,7 @@ import { TableSkeletonComponent } from '../../../shared/ui/table-skeleton/table-
 import { createPagedList, readEnum, readIsoDate, readPositiveInt } from '../../../shared/utils/paged-list';
 import { TalabatAdminService } from '../../data-access/talabat-admin.service';
 import { TalabatCategoriesStore } from '../../data-access/talabat-categories.store';
+import { TalabatOverviewStore } from '../../data-access/talabat-overview.store';
 import { OrderDto, OrderStatus } from '../../data-access/talabat.models';
 import { DriverTypeChipComponent, OrderStatusBadgeComponent, PaymentMethodComponent } from '../../ui/status-badges';
 import { isFreelanceDriver } from '../../utils/freelance-driver';
@@ -52,6 +53,7 @@ export class TalabatOrdersComponent implements OnInit {
   private readonly api = inject(TalabatAdminService);
   private readonly router = inject(Router);
   readonly categories = inject(TalabatCategoriesStore);
+  readonly overview = inject(TalabatOverviewStore);
 
   readonly statuses = ORDER_STATUSES;
   readonly statusMeta = ORDER_STATUS_META;
@@ -109,6 +111,7 @@ export class TalabatOrdersComponent implements OnInit {
 
   ngOnInit(): void {
     this.categories.ensureLoaded();
+    this.overview.ensureLoaded(30_000, true);
   }
 
   onMainCategoryChange(event: Event): void {

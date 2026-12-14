@@ -50,14 +50,14 @@ const TONE_ICON: Record<ConfirmTone, string> = {
       .backdrop {
         position: fixed;
         inset: 0;
-        z-index: 2000;
+        z-index: 2060; /* فوق نوافذ الصفحات (2000–2050) عشان التأكيد يظهر فوق الـ dialog اللي فتحه */
         background: rgba(16, 24, 40, 0.5);
         backdrop-filter: blur(2px);
         animation: fade 0.15s var(--ease);
       }
       .dialog {
         position: fixed;
-        z-index: 2001;
+        z-index: 2061;
         top: 50%;
         left: 50%;
         transform: translate(-50%, -50%);

@@ -32,6 +32,7 @@ export const ORDER_STATUS_META: Record<OrderStatus, OrderStatusMeta> = {
   Pending: { label: 'في انتظار القبول', tone: 'warning', icon: 'fa-solid fa-hourglass-half' },
   Accepted: { label: 'تم القبول', tone: 'info', icon: 'fa-solid fa-thumbs-up' },
   Preparing: { label: 'جاري التجهيز', tone: 'info', icon: 'fa-solid fa-kitchen-set' },
+  ReadyForPickup: { label: 'جاهز للاستلام', tone: 'warning', icon: 'fa-solid fa-box-open' },
   OutForDelivery: { label: 'خرج للتوصيل', tone: 'primary', icon: 'fa-solid fa-motorcycle' },
   Delivered: { label: 'تم التوصيل', tone: 'success', icon: 'fa-solid fa-circle-check' },
   Cancelled: { label: 'ألغاه العميل', tone: 'neutral', icon: 'fa-solid fa-ban' },
@@ -41,18 +42,24 @@ export const ORDER_STATUS_META: Record<OrderStatus, OrderStatusMeta> = {
 export const ORDER_STATUSES = Object.keys(ORDER_STATUS_META) as OrderStatus[];
 
 /** مراحل الطلب الطبيعية بالترتيب (للـ stepper) */
-export const ORDER_FLOW: OrderStatus[] = ['Pending', 'Accepted', 'Preparing', 'OutForDelivery', 'Delivered'];
+export const ORDER_FLOW: OrderStatus[] = ['Pending', 'Accepted', 'Preparing', 'ReadyForPickup', 'OutForDelivery', 'Delivered'];
 
 export const TERMINAL_FAILURE: OrderStatus[] = ['Cancelled', 'Rejected'];
 
 export const PAYMENT_METHOD_META: Record<PaymentMethod, { label: string; icon: string }> = {
   CashOnDelivery: { label: 'كاش عند الاستلام', icon: 'fa-solid fa-money-bill-wave' },
   Wallet: { label: 'المحفظة', icon: 'fa-solid fa-wallet' },
+  WalletAndCash: { label: 'محفظة + كاش', icon: 'fa-solid fa-wallet' },
 };
+
+/** الطلب فيه جزء مدفوع من المحفظة */
+export function paidFromWallet(method: PaymentMethod): boolean {
+  return method === 'Wallet' || method === 'WalletAndCash';
+}
 
 export const WALLET_TX_META: Record<WalletTransactionType, { label: string; icon: string }> = {
   TopUp: { label: 'شحن من الإدارة', icon: 'fa-solid fa-circle-plus' },
   OrderPayment: { label: 'دفع طلب', icon: 'fa-solid fa-bag-shopping' },
   Refund: { label: 'استرداد', icon: 'fa-solid fa-rotate-left' },
-  Adjustment: { label: 'خصم إداري', icon: 'fa-solid fa-circle-minus' },
+  Adjustment: { label: 'تعديل إداري', icon: 'fa-solid fa-sliders' },
 };

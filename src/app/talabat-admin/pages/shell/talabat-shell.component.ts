@@ -31,7 +31,7 @@ interface Tab {
             <i [class]="tab.icon" aria-hidden="true"></i>
             <span>{{ tab.label }}</span>
             @if (tab.count) {
-              <span class="ui-count" [attr.aria-label]="tab.count + ' بانتظار المراجعة'">{{ tab.count }}</span>
+              <span class="ui-count" [attr.aria-label]="tab.count + ' محتاج تدخّل'">{{ tab.count }}</span>
             }
           </a>
         }
@@ -92,7 +92,7 @@ export class TalabatShellComponent implements OnInit {
     { path: 'stats', label: 'نظرة عامة', icon: 'fa-solid fa-chart-pie' },
     { path: 'vendors', label: 'أصحاب المحلات', icon: 'fa-solid fa-user-tie', count: this.overview.pendingVendors() },
     { path: 'stores', label: 'المحلات', icon: 'fa-solid fa-store', count: this.overview.pendingStores() },
-    { path: 'orders', label: 'الطلبات', icon: 'fa-solid fa-receipt' },
+    { path: 'orders', label: 'الطلبات', icon: 'fa-solid fa-receipt', count: this.overview.stuckOrders() },
     {
       path: 'freelance-drivers',
       label: 'الدليفري الحر',
@@ -100,6 +100,7 @@ export class TalabatShellComponent implements OnInit {
       count: this.overview.pendingFreelanceDrivers(),
     },
     { path: 'clients', label: 'العملاء', icon: 'fa-solid fa-user-group' },
+    { path: 'wallets', label: 'محافظ العملاء', icon: 'fa-solid fa-wallet' },
     { path: 'categories', label: 'الأقسام', icon: 'fa-solid fa-layer-group' },
     { path: 'banners', label: 'البانرات', icon: 'fa-solid fa-panorama' },
   ]);

@@ -361,3 +361,39 @@
     display: none;
   }
 }
+
+// ---------- طلبات متعطلة ----------
+.todo--danger {
+  border-color: var(--c-danger-border);
+  background: linear-gradient(135deg, var(--c-danger-bg), var(--c-surface) 70%);
+
+  .todo-icon {
+    background: var(--c-danger);
+  }
+
+  .todo-cta {
+    color: var(--c-danger);
+  }
+}
+
+.kpi-value.is-bad {
+  color: var(--c-danger);
+}
+
+// ---------- حسابات الدليفري الحر ----------
+// اللون مع النص (مش لون لوحده): أحمر = فلوس للمنصة مع الدليفري ، أخضر = مستحقات للدليفري
+.kpi--owes {
+  border-inline-start: 3px solid var(--c-danger);
+
+  .kpi-value {
+    color: var(--c-danger);
+  }
+}
+
+.kpi--owed {
+  border-inline-start: 3px solid var(--c-success);
+
+  .kpi-value {
+    color: var(--c-success);
+  }
+}

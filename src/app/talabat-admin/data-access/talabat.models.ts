@@ -5,12 +5,15 @@ export type OrderStatus =
   | 'Pending'
   | 'Accepted'
   | 'Preparing'
+  /** المحل خلّص التجهيز والطلب مستني المندوب يستلمه */
+  | 'ReadyForPickup'
   | 'OutForDelivery'
   | 'Delivered'
   | 'Cancelled'
   | 'Rejected';
 
-export type PaymentMethod = 'CashOnDelivery' | 'Wallet';
+/** WalletAndCash = جزء من المحفظة (walletAmount) والباقي كاش عند الاستلام (cashToCollect) */
+export type PaymentMethod = 'CashOnDelivery' | 'Wallet' | 'WalletAndCash';
 
 export interface ApiResponse<T> {
   message: string;
@@ -214,11 +217,29 @@ export interface OrderDto {
   branchPhone?: string;
   branchLatitude: number;
   branchLongitude: number;
-  /** null = مش متحوّل لمندوب (المحل بيوصّل بنفسه) */
+  /** null = مفيش مندوب ماسك الطلب لسه (أو المحل بيوصّل بنفسه) */
   driver?: OrderDriverDto | null;
-  assignedAt?: string;
-  pickedUpAt?: string;
-  deliveredAt?: string;
+  // ---- أوقات دورة الطلب (UTC) ----
+  acceptedAt?: string | null;
+  /** المحل علّم الطلب "جاهز للاستلام" */
+  readyAt?: string | null;
+  assignedAt?: string | null;
+  pickedUpAt?: string | null;
+  deliveredAt?: string | null;
+  // ---- الدفع ----
+  /** المدفوع من محفظة العميل */
+  walletAmount?: number;
+  /** المطلوب تحصيله كاش من العميل عند الاستلام */
+  cashToCollect?: number;
+  // ---- تقييم العميل للمندوب ----
+  driverRating?: number | null;
+  driverRatingComment?: string | null;
+  // ---- الدليفري الحر (للأدمن بس) ----
+  /** الطلب اتبعت للدليفري الحر ومحدش قبله لفترة طويلة */
+  isStuck?: boolean;
+  /** ربح الدليفري الحر = رسوم التوصيل − عمولة المنصة */
+  driverEarning?: number | null;
+  platformDeliveryCommission?: number | null;
 }
 
 // ---------------- Drivers (المناديب) ----------------
@@ -307,21 +328,90 @@ export interface FreelanceDriverDto {
   createdAt: string;
   lastLoginAt?: string | null;
   activeOrdersCount: number;
+  /** موجب = المنصة عليها فلوس للدليفري ، سالب = الدليفري معاه فلوس للمنصة */
+  balance: number;
+  /** null لو لسه مفيش تقييمات */
+  averageRating?: number | null;
+  ratingsCount: number;
   /** null في القائمة — بييجي في التفاصيل بس */
   documents?: FreelanceDriverDocumentsDto | null;
 }
 
+/** GET freelanceDrivers/{id} — الدليفري (مع documents) + عدد الطلبات اللي وصّلها */
 export interface FreelanceDriverDetailsDto {
   driver: FreelanceDriverDto;
   deliveredOrdersCount: number;
 }
 
+/** owes = عليه فلوس للمنصة ، owed = المنصة عليها فلوس له */
+export type FreelanceBalanceFilter = 'owes' | 'owed';
+
 export interface FreelanceDriverFilters {
   status?: FreelanceDriverStatus | '';
   isAvailable?: boolean | null;
   search?: string;
+  balance?: FreelanceBalanceFilter | '';
   page?: number;
   pageSize?: number;
+}
+
+// ---------------- حساب الدليفري الحر (المحفظة) ----------------
+
+/**
+ * DeliveryEarning (+) و CashCollected (−) بيتسجلوا أوتوماتيك مع كل طلب.
+ * CashReceived (+) / Payout (−) / Adjustment (±) بيسجلهم الأدمن كتسوية.
+ */
+export type FreelanceTransactionType = 'DeliveryEarning' | 'CashCollected' | 'CashReceived' | 'Payout' | 'Adjustment';
+
+/** الأنواع اللي الأدمن يقدر يسجلها يدوي */
+export type SettlementType = Extract<FreelanceTransactionType, 'CashReceived' | 'Payout' | 'Adjustment'>;
+
+export interface FreelanceTransactionDto {
+  id: number;
+  orderId?: number | null;
+  type: FreelanceTransactionType;
+  /** بإشارته: موجب = للدليفري ، سالب = عليه */
+  amount: number;
+  balanceAfter: number;
+  note?: string | null;
+  createdAt: string;
+}
+
+export interface FreelanceWalletDto {
+  balance: number;
+  transactions: PagedResult<FreelanceTransactionDto>;
+}
+
+export interface SettlementRequest {
+  type: SettlementType;
+  /** CashReceived / Payout: موجب دايمًا — Adjustment: موجب أو سالب */
+  amount: number;
+  /** إجبارية في Adjustment */
+  note?: string;
+}
+
+export interface SettlementResultDto {
+  balance: number;
+}
+
+export interface FreelanceRatingDto {
+  orderId: number;
+  /** 1 – 5 */
+  rating: number;
+  comment?: string | null;
+  ratedAt: string;
+  clientName?: string | null;
+}
+
+// ---------------- تدخّل الأدمن في الطلبات ----------------
+
+/** null = شيل الدليفري الحالي والطلب يرجع يتبعت للكل */
+export interface AssignFreelanceDriverRequest {
+  freelanceDriverId: number | null;
+}
+
+export interface CancelOrderRequest {
+  reason: string;
 }
 
 export interface TalabatAdminStatsDto {
@@ -338,6 +428,12 @@ export interface TalabatAdminStatsDto {
   /** دليفري حر مستني موافقة الأدمن */
   pendingFreelanceDrivers: number;
   approvedFreelanceDrivers: number;
+  /** طلبات اتبعتت للدليفري الحر ومحدش قبلها بعد إعادة الإرسال */
+  stuckOrders: number;
+  /** كاش مع الدليفري الحر لازم يرجع للمنصة */
+  cashHeldByFreelanceDrivers: number;
+  /** مستحقات للدليفري الحر على المنصة */
+  owedToFreelanceDrivers: number;
 }
 
 export interface VendorFilters {
@@ -429,15 +525,37 @@ export interface WalletTransactionDto {
   createdAt: string;
 }
 
+// ---------------- محفظة عملاء طلبات (Order Dashboard — api/Dashboard/talabatClients) ----------------
+
+/** نتيجة البحث (أول 20) */
+export interface TalabatClientSearchItemDto {
+  id: number;
+  fullName: string;
+  phoneNumber: string;
+  email?: string | null;
+  isActive: boolean;
+  walletBalance: number;
+  createdAt: string;
+}
+
 export interface ClientWalletDto {
+  id: number;
+  fullName: string;
+  phoneNumber: string;
   balance: number;
   transactions: PagedResult<WalletTransactionDto>;
 }
 
 export interface WalletAdjustRequest {
-  /** موجب = شحن، سالب = خصم (صفر مرفوض) */
+  /** موجب = شحن، سالب = خصم (صفر مرفوض) — المدى ±WALLET_ADJUST_LIMIT */
   amount: number;
   note?: string;
+}
+
+export interface WalletAdjustResultDto {
+  id: number;
+  walletBalance: number;
+  transaction: WalletTransactionDto;
 }
 
 export interface ClientFilters {

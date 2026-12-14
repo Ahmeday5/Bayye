@@ -7,15 +7,19 @@ import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { extractErrorMessage } from '../../../shared/utils/http-error';
 import { TalabatAdminFreelanceDriversService } from '../../data-access/talabat-admin-freelance-drivers.service';
 import { FreelanceDriverDetailsDto } from '../../data-access/talabat.models';
+import { DriverBalanceComponent } from '../../ui/driver-balance.component';
 import { FreelanceDriverActionsComponent } from '../../ui/freelance-driver-actions/freelance-driver-actions.component';
+import { FreelanceRatingsPanelComponent } from '../../ui/freelance-ratings-panel.component';
+import { FreelanceWalletPanelComponent } from '../../ui/freelance-wallet-panel/freelance-wallet-panel.component';
 import { ImageLightboxComponent, LightboxImage } from '../../ui/image-lightbox/image-lightbox.component';
+import { StarRatingComponent } from '../../ui/star-rating.component';
 import { FreelanceStatusBadgeComponent } from '../../ui/status-badges';
 import { MapPoint, TalabatMapComponent } from '../../ui/talabat-map/talabat-map.component';
 import { DriverDocument, FREELANCE_STATUS_META, freelanceDocuments } from '../../utils/freelance-driver';
 import { formatDate, googleMapsUrl, hasValidLocation, initials } from '../../utils/talabat-format';
 import { IntPipe, TalabatDatePipe } from '../../utils/talabat.pipes';
 
-/** مراجعة الدليفري الحر: البيانات + معرض المستندات + إجراءات الحالة */
+/** مراجعة الدليفري الحر: البيانات + معرض المستندات + إجراءات الحالة + الحساب والتسويات + التقييمات */
 @Component({
   selector: 'app-talabat-freelance-driver-details',
   standalone: true,
@@ -25,6 +29,10 @@ import { IntPipe, TalabatDatePipe } from '../../utils/talabat.pipes';
     StateViewComponent,
     FreelanceStatusBadgeComponent,
     FreelanceDriverActionsComponent,
+    FreelanceWalletPanelComponent,
+    FreelanceRatingsPanelComponent,
+    DriverBalanceComponent,
+    StarRatingComponent,
     ImageLightboxComponent,
     TalabatMapComponent,
     IntPipe,
@@ -51,6 +59,9 @@ export class TalabatFreelanceDriverDetailsComponent implements OnInit {
   readonly initials = initials;
 
   readonly driver = computed(() => this.details()?.driver ?? null);
+  /** آخر رصيد معروف (بيتحدّث من لوحة الحساب بعد أي تسوية) */
+  readonly liveBalance = signal<number | null>(null);
+  readonly balance = computed(() => this.liveBalance() ?? this.driver()?.balance ?? 0);
   readonly statusMeta = computed(() => {
     const d = this.driver();
     return d ? FREELANCE_STATUS_META[d.status] : null;
@@ -103,6 +114,7 @@ export class TalabatFreelanceDriverDetailsComponent implements OnInit {
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((p) => {
       this.driverId = Number(p.get('driverId'));
       this.details.set(null);
+      this.liveBalance.set(null);
       this.lightboxIndex.set(null);
       this.load();
     });

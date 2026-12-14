@@ -33,3 +33,47 @@
   align-items: center;
   gap: 6px;
 }
+
+// ---------- الطلبات المتعطلة ----------
+tr.is-stuck td {
+  background: var(--c-danger-bg);
+}
+
+tr.is-stuck td:first-child {
+  box-shadow: inset -3px 0 0 var(--c-danger);
+}
+
+.stuck-tag {
+  margin-top: 4px;
+  color: var(--c-danger);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.stuck-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--c-danger-border);
+  background: var(--c-danger-bg);
+  color: var(--c-danger);
+  font-size: 14px;
+  text-decoration: none;
+
+  &:hover .stuck-banner__cta {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+}
+
+.stuck-banner__cta {
+  margin-inline-start: auto;
+  font-weight: 700;
+  white-space: nowrap;
+}

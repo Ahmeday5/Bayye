@@ -7,10 +7,13 @@ import { TableSkeletonComponent } from '../../../shared/ui/table-skeleton/table-
 import { createPagedList, readBool, readEnum } from '../../../shared/utils/paged-list';
 import { TalabatAdminFreelanceDriversService } from '../../data-access/talabat-admin-freelance-drivers.service';
 import { TalabatOverviewStore } from '../../data-access/talabat-overview.store';
-import { FreelanceDriverDto, FreelanceDriverStatus } from '../../data-access/talabat.models';
+import { FreelanceBalanceFilter, FreelanceDriverDto, FreelanceDriverStatus } from '../../data-access/talabat.models';
+import { DriverBalanceComponent } from '../../ui/driver-balance.component';
 import { FreelanceDriverActionsComponent } from '../../ui/freelance-driver-actions/freelance-driver-actions.component';
+import { StarRatingComponent } from '../../ui/star-rating.component';
 import { FreelanceStatusBadgeComponent } from '../../ui/status-badges';
 import { FREELANCE_STATUSES, FREELANCE_STATUS_META } from '../../utils/freelance-driver';
+import { BALANCE_FILTERS, BALANCE_FILTER_OPTIONS } from '../../utils/freelance-finance';
 import { initials } from '../../utils/talabat-format';
 import { TalabatDatePipe } from '../../utils/talabat.pipes';
 
@@ -18,6 +21,8 @@ interface FreelanceListFilters {
   status: FreelanceDriverStatus | '';
   isAvailable: boolean | null;
   search: string;
+  /** owes = عليه فلوس للمنصة ، owed = المنصة عليها فلوس له */
+  balance: FreelanceBalanceFilter | '';
 }
 
 const PAGE_SIZE = 20;
@@ -35,6 +40,8 @@ const PAGE_SIZE = 20;
     TableSkeletonComponent,
     FreelanceStatusBadgeComponent,
     FreelanceDriverActionsComponent,
+    DriverBalanceComponent,
+    StarRatingComponent,
     TalabatDatePipe,
   ],
   templateUrl: './talabat-freelance-drivers.component.html',
@@ -49,6 +56,8 @@ export class TalabatFreelanceDriversComponent implements OnInit {
   readonly statuses = FREELANCE_STATUSES;
   readonly statusMeta = FREELANCE_STATUS_META;
 
+  readonly balanceOptions = BALANCE_FILTER_OPTIONS;
+
   readonly availableOptions: { value: boolean | null; label: string }[] = [
     { value: null, label: 'الكل' },
     { value: true, label: 'متاح' },
@@ -60,6 +69,7 @@ export class TalabatFreelanceDriversComponent implements OnInit {
       status: readEnum(q, 'status', FREELANCE_STATUSES),
       isAvailable: readBool(q, 'isAvailable'),
       search: q.get('search') ?? '',
+      balance: readEnum(q, 'balance', BALANCE_FILTERS),
     }),
     fetch: (f, page) => this.api.list({ ...f, page, pageSize: PAGE_SIZE }),
     errorMessage: 'تعذّر تحميل الدليفري الحر',
@@ -78,8 +88,8 @@ export class TalabatFreelanceDriversComponent implements OnInit {
   }
 
   emptyTitle(): string {
-    const { status } = this.list.filters();
-    if (this.list.filters().search || this.list.filters().isAvailable !== null) return 'لا توجد نتائج مطابقة';
+    const { status, search, isAvailable, balance } = this.list.filters();
+    if (search || isAvailable !== null || balance) return 'لا توجد نتائج مطابقة';
     if (status === 'Pending') return 'مفيش حد مستني المراجعة';
     if (status) return `مفيش دليفري ${this.statusMeta[status].label}`;
     return 'لسه مفيش دليفري حر';
