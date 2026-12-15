@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { LazyImgDirective } from '../../../shared/ui/lazy-img';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { Subscription, interval } from 'rxjs';
@@ -24,7 +25,7 @@ const AUTO_REFRESH_MS = 60_000;
   selector: 'app-talabat-stuck-orders',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [LazyImgDirective, 
     RouterLink,
     StateViewComponent,
     TableSkeletonComponent,

@@ -48,7 +48,7 @@
           <button type="button" role="option" class="row" [class.is-selected]="selectedId() === d.id"
             [attr.aria-selected]="selectedId() === d.id" (click)="select(d)">
             @if (d.imageUrl) {
-              <img class="ui-entity__media ui-entity__media--round" [src]="d.imageUrl" alt="" loading="lazy" />
+              <img class="ui-entity__media ui-entity__media--round" appLazyImg [lazySrc]="d.imageUrl" alt="" />
             } @else {
               <span class="ui-entity__media ui-entity__media--round" aria-hidden="true">{{ initials(d.fullName) }}</span>
             }

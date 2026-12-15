@@ -94,13 +94,13 @@
                   <td>{{activebuyer.deliveryStation}}</td>
                   <td>
                     <!-- الصورة مع click للـ modal -->
-                    <img src="{{ activebuyer.propertyInsideImagePath }}" style="width: 60px; cursor: pointer;" alt=""
+                    <img appLazyImg [lazySrc]="activebuyer.propertyInsideImagePath" style="width: 60px; height: 60px; cursor: pointer;" alt="صورة العقار من الداخل"
                       (click)="showImage(activebuyer.propertyInsideImagePath)" data-bs-toggle="modal"
                       data-bs-target="#imageModal">
                   </td>
                   <td>
                     <!-- الصورة مع click للـ modal -->
-                    <img src="{{ activebuyer.propertyOutsideImagePath }}" style="width: 60px; cursor: pointer;" alt=""
+                    <img appLazyImg [lazySrc]="activebuyer.propertyOutsideImagePath" style="width: 60px; height: 60px; cursor: pointer;" alt="صورة العقار من الخارج"
                       (click)="showImage(activebuyer.propertyOutsideImagePath)" data-bs-toggle="modal"
                       data-bs-target="#imageModal">
                   </td>

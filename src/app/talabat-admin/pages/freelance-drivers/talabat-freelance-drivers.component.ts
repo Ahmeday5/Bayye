@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
+import { LazyImgDirective } from '../../../shared/ui/lazy-img';
 import { Router, RouterLink } from '@angular/router';
 import { PagerComponent } from '../../../shared/ui/pager/pager.component';
 import { SearchInputComponent } from '../../../shared/ui/search-input/search-input.component';
@@ -32,7 +33,7 @@ const PAGE_SIZE = 20;
   selector: 'app-talabat-freelance-drivers',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [LazyImgDirective, 
     RouterLink,
     PagerComponent,
     SearchInputComponent,

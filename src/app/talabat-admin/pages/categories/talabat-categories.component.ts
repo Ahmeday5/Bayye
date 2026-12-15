@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { LazyImgDirective } from '../../../shared/ui/lazy-img';
 import { RouterLink } from '@angular/router';
 import { ConfirmService } from '../../../shared/ui/confirm-dialog/confirm.service';
 import { StateViewComponent } from '../../../shared/ui/state-view/state-view.component';
@@ -21,7 +22,7 @@ type StatusFilter = 'all' | 'active' | 'inactive';
   selector: 'app-talabat-categories',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, StateViewComponent, TableSkeletonComponent, ActiveSwitchComponent, CategoryDialogComponent, IntPipe],
+  imports: [LazyImgDirective, RouterLink, StateViewComponent, TableSkeletonComponent, ActiveSwitchComponent, CategoryDialogComponent, IntPipe],
   templateUrl: './talabat-categories.component.html',
   styleUrl: './talabat-categories.component.scss',
 })

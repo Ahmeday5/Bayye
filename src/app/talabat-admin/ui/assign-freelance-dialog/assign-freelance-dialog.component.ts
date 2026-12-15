@@ -8,6 +8,7 @@ import {
   output,
   signal,
 } from '@angular/core';
+import { LazyImgDirective } from '../../../shared/ui/lazy-img';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, catchError, map, of, startWith, switchMap, tap } from 'rxjs';
 import { SearchInputComponent } from '../../../shared/ui/search-input/search-input.component';
@@ -41,7 +42,7 @@ type SearchState =
   selector: 'app-assign-freelance-dialog',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SearchInputComponent, StateViewComponent, DriverBalanceComponent, StarRatingComponent, TalabatDatePipe],
+  imports: [LazyImgDirective, SearchInputComponent, StateViewComponent, DriverBalanceComponent, StarRatingComponent, TalabatDatePipe],
   templateUrl: './assign-freelance-dialog.component.html',
   styleUrls: ['../dialog.scss', './assign-freelance-dialog.component.scss'],
 })

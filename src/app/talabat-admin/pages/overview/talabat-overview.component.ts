@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { LazyImgDirective } from '../../../shared/ui/lazy-img';
 import { RouterLink } from '@angular/router';
 import { StateViewComponent } from '../../../shared/ui/state-view/state-view.component';
 import { extractErrorMessage } from '../../../shared/utils/http-error';
@@ -22,7 +23,7 @@ interface TypeShare {
   selector: 'app-talabat-overview',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, StateViewComponent, OrderStatusBadgeComponent, AmountPipe, EgpPipe, IntPipe, TalabatDatePipe],
+  imports: [LazyImgDirective, RouterLink, StateViewComponent, OrderStatusBadgeComponent, AmountPipe, EgpPipe, IntPipe, TalabatDatePipe],
   templateUrl: './talabat-overview.component.html',
   styleUrl: './talabat-overview.component.scss',
 })

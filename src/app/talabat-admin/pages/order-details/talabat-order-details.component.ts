@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, HostListener, OnInit, computed, inject, signal } from '@angular/core';
+import { LazyImgDirective } from '../../../shared/ui/lazy-img';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
@@ -34,7 +35,7 @@ interface Step {
   selector: 'app-talabat-order-details',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [LazyImgDirective, 
     RouterLink,
     StateViewComponent,
     TalabatMapComponent,

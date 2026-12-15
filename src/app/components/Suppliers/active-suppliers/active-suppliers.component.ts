@@ -4,6 +4,7 @@ import { ApiService } from '../../../services/api.service';
 import { Router, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { PaginationComponent } from '../../../layout/pagination/pagination.component';
+import { LazyImgDirective } from '../../../shared/ui/lazy-img';
 import { firstValueFrom } from 'rxjs';
 import {
   allSuppliers,
@@ -14,7 +15,7 @@ import {
 @Component({
   selector: 'app-active-suppliers',
   standalone: true,
-  imports: [CommonModule, RouterModule, FormsModule, PaginationComponent],
+  imports: [CommonModule, RouterModule, FormsModule, PaginationComponent, LazyImgDirective],
   templateUrl: './active-suppliers.component.html',
   styleUrl: './active-suppliers.component.scss',
 })

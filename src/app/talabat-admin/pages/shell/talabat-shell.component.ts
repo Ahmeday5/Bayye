@@ -102,6 +102,7 @@ export class TalabatShellComponent implements OnInit {
     { path: 'clients', label: 'العملاء', icon: 'fa-solid fa-user-group' },
     { path: 'categories', label: 'الأقسام', icon: 'fa-solid fa-layer-group' },
     { path: 'banners', label: 'البانرات', icon: 'fa-solid fa-panorama' },
+    { path: 'settings', label: 'تسعير الدليفري الحر', icon: 'fa-solid fa-sliders' },
   ]);
 
   ngOnInit(): void {

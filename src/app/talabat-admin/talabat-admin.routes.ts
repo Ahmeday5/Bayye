@@ -72,6 +72,14 @@ export const TALABAT_ADMIN_ROUTES: Routes = [
         loadComponent: () => import('./pages/banners/talabat-banners.component').then((m) => m.TalabatBannersComponent),
       },
       {
+        path: 'settings',
+        data: { breadcrumb: 'تسعير الدليفري الحر' },
+        loadComponent: () =>
+          import('./pages/platform-settings/talabat-platform-settings.component').then(
+            (m) => m.TalabatPlatformSettingsComponent,
+          ),
+      },
+      {
         path: 'clients',
         data: { breadcrumb: 'العملاء' },
         children: [

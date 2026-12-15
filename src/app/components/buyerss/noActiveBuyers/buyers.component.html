@@ -90,13 +90,13 @@
                   <td>{{buyer.propertyAddress}}</td>
                   <td>
                     <!-- الصورة مع click للـ modal -->
-                    <img src="{{ buyer.propertyInsideImagePath }}" style="width: 60px; cursor: pointer;" alt=""
+                    <img appLazyImg [lazySrc]="buyer.propertyInsideImagePath" style="width: 60px; height: 60px; cursor: pointer;" alt="صورة العقار من الداخل"
                       (click)="showImage(buyer.propertyInsideImagePath)" data-bs-toggle="modal"
                       data-bs-target="#imageModal">
                   </td>
                   <td>
                     <!-- الصورة مع click للـ modal -->
-                    <img src="{{ buyer.propertyOutsideImagePath }}" style="width: 60px; cursor: pointer;" alt=""
+                    <img appLazyImg [lazySrc]="buyer.propertyOutsideImagePath" style="width: 60px; height: 60px; cursor: pointer;" alt="صورة العقار من الخارج"
                       (click)="showImage(buyer.propertyOutsideImagePath)" data-bs-toggle="modal"
                       data-bs-target="#imageModal">
                   </td>

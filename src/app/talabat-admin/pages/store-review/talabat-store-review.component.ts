@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { LazyImgDirective } from '../../../shared/ui/lazy-img';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ConfirmService } from '../../../shared/ui/confirm-dialog/confirm.service';
@@ -48,7 +49,7 @@ const FEE_SAMPLE_KM = [1, 3, 5];
   selector: 'app-talabat-store-review',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [LazyImgDirective, 
     RouterLink,
     StateViewComponent,
     CategoryChipComponent,

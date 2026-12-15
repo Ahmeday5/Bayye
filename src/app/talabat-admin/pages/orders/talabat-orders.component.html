@@ -128,7 +128,7 @@
               <td>
                 <div class="ui-entity">
                   @if (o.storeLogoUrl) {
-                    <img class="ui-entity__media" [src]="o.storeLogoUrl" alt="" loading="lazy" />
+                    <img class="ui-entity__media" appLazyImg [lazySrc]="o.storeLogoUrl" alt="" />
                   } @else {
                     <span class="ui-entity__media"><i class="fa-solid fa-store" aria-hidden="true"></i></span>
                   }

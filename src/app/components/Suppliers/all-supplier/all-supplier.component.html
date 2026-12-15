@@ -99,7 +99,7 @@
                   <td>{{supplier.warehouseAddress}}</td>
                   <td>
                     <!-- الصورة مع click للـ modal -->
-                    <img src="{{ supplier.warehouseImageUrl }}" style="width: 60px; cursor: pointer;" alt=""
+                    <img appLazyImg [lazySrc]="supplier.warehouseImageUrl" style="width: 60px; height: 60px; cursor: pointer;" alt="صورة المستودع"
                       (click)="showImage(supplier.warehouseImageUrl)" data-bs-toggle="modal"
                       data-bs-target="#imageModal">
                   </td>

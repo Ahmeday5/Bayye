@@ -23,12 +23,12 @@
   <section class="ui-card hero" aria-labelledby="store-name">
     <div class="hero-cover">
       @if (s.coverUrl) {
-        <img [src]="s.coverUrl" alt="" class="hero-cover-img" />
+        <img appLazyImg [lazySrc]="s.coverUrl" alt="" class="hero-cover-img" />
       }
     </div>
     <div class="hero-body">
       @if (s.logoUrl) {
-        <img class="hero-logo" [src]="s.logoUrl" [alt]="'شعار ' + s.name" />
+        <img class="hero-logo" appLazyImg [lazySrc]="s.logoUrl" [alt]="'شعار ' + s.name" />
       } @else {
         <span class="hero-logo hero-logo--empty"><i class="fa-solid fa-store" aria-hidden="true"></i></span>
       }

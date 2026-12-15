@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { LazyImgDirective } from '../../../shared/ui/lazy-img';
 import { Router, RouterLink } from '@angular/router';
 import { ConfirmService } from '../../../shared/ui/confirm-dialog/confirm.service';
 import { PagerComponent } from '../../../shared/ui/pager/pager.component';
@@ -30,7 +31,7 @@ const PAGE_SIZE = 20;
   selector: 'app-talabat-stores',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [LazyImgDirective, 
     RouterLink,
     PagerComponent,
     SearchInputComponent,

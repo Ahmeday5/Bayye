@@ -27,7 +27,7 @@
     <div class="head-body">
       @if (d.imageUrl) {
         <button type="button" class="avatar avatar--btn" (click)="openDocument(documents()[0])" aria-label="تكبير الصورة الشخصية">
-          <img [src]="d.imageUrl" alt="" />
+          <img appLazyImg [lazySrc]="d.imageUrl" alt="" />
         </button>
       } @else {
         <span class="avatar" aria-hidden="true">{{ initials(d.fullName) }}</span>
@@ -111,7 +111,7 @@
               <li class="doc">
                 @if (doc.url) {
                   <button type="button" class="doc-thumb" (click)="openDocument(doc)" [attr.aria-label]="'تكبير ' + doc.label">
-                    <img [src]="doc.url" [alt]="doc.label" loading="lazy" />
+                    <img appLazyImg [lazySrc]="doc.url" [alt]="doc.label" />
                     <span class="doc-zoom"><i class="fa-solid fa-magnifying-glass-plus" aria-hidden="true"></i></span>
                   </button>
                 } @else {

@@ -1,5 +1,6 @@
 import { CdkDrag, CdkDragDrop, CdkDragPlaceholder, CdkDropList, moveItemInArray } from '@angular/cdk/drag-drop';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { LazyImgDirective } from '../../../shared/ui/lazy-img';
 import { concatMap, from, toArray } from 'rxjs';
 import { ConfirmService } from '../../../shared/ui/confirm-dialog/confirm.service';
 import { StateViewComponent } from '../../../shared/ui/state-view/state-view.component';
@@ -18,7 +19,7 @@ type VisibilityFilter = 'all' | 'visible' | 'hidden';
   selector: 'app-talabat-banners',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [LazyImgDirective, 
     CdkDropList,
     CdkDrag,
     CdkDragPlaceholder,

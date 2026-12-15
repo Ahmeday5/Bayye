@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject } from '@angular/core';
+import { LazyImgDirective } from '../../../shared/ui/lazy-img';
 import { Router, RouterLink } from '@angular/router';
 import { PagerComponent } from '../../../shared/ui/pager/pager.component';
 import { StateViewComponent } from '../../../shared/ui/state-view/state-view.component';
@@ -35,7 +36,7 @@ const PAGE_SIZE = 20;
   selector: 'app-talabat-orders',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [LazyImgDirective, 
     RouterLink,
     PagerComponent,
     StateViewComponent,

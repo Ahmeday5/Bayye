@@ -99,7 +99,7 @@
                   </td>
                   <td>{{product.company}}</td>
                   <td>
-                    <img src="{{ product.imageUrl }}" style="width: 60px; cursor: pointer;" alt=""
+                    <img appLazyImg [lazySrc]="product.imageUrl" style="width: 60px; height: 60px; cursor: pointer;" alt="صورة المنتج"
                       (click)="showImage(product.imageUrl)" data-bs-toggle="modal" data-bs-target="#imageModal">
                   </td>
                   <td>

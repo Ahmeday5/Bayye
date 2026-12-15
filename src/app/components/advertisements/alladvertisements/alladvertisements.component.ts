@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { ApiService } from '../../../services/api.service';
 import { Router, RouterModule } from '@angular/router';
 import { PaginationComponent } from '../../../layout/pagination/pagination.component';
+import { LazyImgDirective } from '../../../shared/ui/lazy-img';
 import {
   Advertisement,
   AdvertisementsResponse,
@@ -11,7 +12,7 @@ import {
 @Component({
   selector: 'app-alladvertisements',
   standalone: true,
-  imports: [CommonModule, RouterModule, PaginationComponent],
+  imports: [CommonModule, RouterModule, PaginationComponent, LazyImgDirective],
   templateUrl: './alladvertisements.component.html',
   styleUrl: './alladvertisements.component.scss',
 })

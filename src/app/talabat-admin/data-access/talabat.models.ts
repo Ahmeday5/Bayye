@@ -436,6 +436,35 @@ export interface TalabatAdminStatsDto {
   owedToFreelanceDrivers: number;
 }
 
+// ---------------- إعدادات المنصة: تسعير الدليفري الحر ----------------
+
+/**
+ * تسعير توصيل الدليفري الحر — تسعير مركزي بيتحكم فيه الأدمن للطلبات اللي
+ * بيوصّلها دليفري حر (محلات معندهاش مناديب خاصة)، بالإضافة لعمولة المنصة من التوصيل.
+ * معادلة الباك-إند: لو إجمالي الطلب ≥ حد التوصيل المجاني ⇒ التوصيل = 0،
+ * غير كده ⇒ freelanceBaseDeliveryFee + (freelanceDeliveryFeePerKm × المسافة بالكيلو).
+ */
+export interface PlatformSettingsDto {
+  /** سعر التوصيل الأساسي (جنيه) */
+  freelanceBaseDeliveryFee: number;
+  /** سعر الكيلو (جنيه/كم) */
+  freelanceDeliveryFeePerKm: number;
+  /** توصيل مجاني فوق مبلغ (null = مفيش توصيل مجاني) */
+  freelanceFreeDeliveryThreshold: number | null;
+  /** نسبة عمولة المنصة من التوصيل (%) */
+  freelanceCommissionPercent: number;
+  /** آخر تعديل (ISO datetime) أو null لو لسه متسجّلتش */
+  updatedAt: string | null;
+}
+
+/** الحقول اللي بتتبعت للباك-إند عند الحفظ (التهريشولد ينفع null) */
+export interface PlatformSettingsForm {
+  freelanceBaseDeliveryFee: number;
+  freelanceDeliveryFeePerKm: number;
+  freelanceFreeDeliveryThreshold: number | null;
+  freelanceCommissionPercent: number;
+}
+
 export interface VendorFilters {
   isActive?: boolean | null;
   search?: string;

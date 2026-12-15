@@ -57,7 +57,7 @@
             [attr.aria-label]="'بانر ' + b.title">
             <div class="card-placeholder" *cdkDragPlaceholder></div>
             <div class="preview">
-              <img [src]="b.imageUrl" [alt]="b.title" loading="lazy" draggable="false" />
+              <img appLazyImg [lazySrc]="b.imageUrl" [alt]="b.title" draggable="false" />
               <span class="order" title="الترتيب">{{ i + 1 }}</span>
               @if (!b.isActive) {
                 <span class="hidden-tag"><i class="fa-solid fa-eye-slash" aria-hidden="true"></i> مخفي</span>

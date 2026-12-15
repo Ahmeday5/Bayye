@@ -1,0 +1,185 @@
+<div class="settings">
+  <div class="toolbar-row">
+    <span class="ui-muted small">
+      @if (updatedLabel()) {
+        آخر تعديل {{ updatedLabel() }}
+      }
+    </span>
+    @if (loaded()) {
+      <button type="button" class="ui-btn ui-btn--sm" [disabled]="loading()" (click)="load()">
+        <i class="fa-solid fa-rotate-right" [class.fa-spin]="loading()" aria-hidden="true"></i> تحديث
+      </button>
+    }
+  </div>
+
+  @if (loading() && !loaded()) {
+    <!-- تحميل أول مرة -->
+    <div class="ui-card">
+      <div class="ui-card__header">
+        <span class="ui-skeleton" style="width: 45%; height: 20px"></span>
+      </div>
+      <div class="ui-card__body form-grid">
+        @for (i of [1, 2, 3, 4]; track i) {
+          <div class="ui-field">
+            <span class="ui-skeleton" style="width: 55%"></span>
+            <span class="ui-skeleton" style="height: 38px"></span>
+          </div>
+        }
+      </div>
+    </div>
+  } @else if (loadError() && !loaded()) {
+    <div class="ui-card">
+      <app-state-view
+        type="error"
+        title="تعذّر تحميل الإعدادات"
+        [description]="loadError()"
+        (retry)="load()"
+      ></app-state-view>
+    </div>
+  } @else if (loaded()) {
+    <form class="ui-card" [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <div class="ui-card__header">
+        <div>
+          <h2 class="ui-card__title">تسعير توصيل الدليفري الحر</h2>
+          <p class="ui-card__subtitle">
+            تسعير مركزي للطلبات اللي بيوصّلها دليفري حر (المحلات اللي معندهاش مناديب خاصة).
+            مناديب المحل الخاصين تسعيرهم بيفضل من داشبورد المحل لكل فرع.
+          </p>
+        </div>
+      </div>
+
+      <div class="ui-card__body form-grid">
+        <!-- 1) سعر التوصيل الأساسي -->
+        <div class="ui-field">
+          <label class="ui-label" for="baseFee">سعر التوصيل الأساسي</label>
+          <div class="input-affix">
+            <input
+              id="baseFee"
+              type="number"
+              class="ui-input"
+              formControlName="freelanceBaseDeliveryFee"
+              inputmode="decimal"
+              min="0"
+              step="0.5"
+              placeholder="0"
+              [attr.aria-invalid]="invalid('freelanceBaseDeliveryFee')"
+            />
+            <span class="affix">جنيه</span>
+          </div>
+          <p class="field-err">
+            @if (invalid('freelanceBaseDeliveryFee')) {
+              أدخل رقمًا صحيحًا (0 أو أكثر)
+            }
+          </p>
+        </div>
+
+        <!-- 2) سعر الكيلو -->
+        <div class="ui-field">
+          <label class="ui-label" for="perKm">سعر الكيلو</label>
+          <div class="input-affix">
+            <input
+              id="perKm"
+              type="number"
+              class="ui-input"
+              formControlName="freelanceDeliveryFeePerKm"
+              inputmode="decimal"
+              min="0"
+              step="0.5"
+              placeholder="0"
+              [attr.aria-invalid]="invalid('freelanceDeliveryFeePerKm')"
+            />
+            <span class="affix">جنيه/كم</span>
+          </div>
+          <p class="field-err">
+            @if (invalid('freelanceDeliveryFeePerKm')) {
+              أدخل رقمًا صحيحًا (0 أو أكثر)
+            }
+          </p>
+        </div>
+
+        <!-- 3) حد التوصيل المجاني (اختياري) -->
+        <div class="ui-field">
+          <label class="ui-label" for="threshold">
+            حد التوصيل المجاني <span class="ui-muted">(اختياري)</span>
+          </label>
+          <div class="input-affix">
+            <input
+              id="threshold"
+              type="number"
+              class="ui-input"
+              formControlName="freelanceFreeDeliveryThreshold"
+              inputmode="decimal"
+              min="0"
+              step="1"
+              placeholder="سيبه فاضي = مفيش توصيل مجاني"
+              [attr.aria-invalid]="invalid('freelanceFreeDeliveryThreshold')"
+            />
+            <span class="affix">جنيه</span>
+          </div>
+          <p class="field-err">
+            @if (invalid('freelanceFreeDeliveryThreshold')) {
+              لو هتحدد قيمة لازم تكون 0 أو أكثر
+            } @else {
+              <span class="ui-muted">لو إجمالي الطلب وصل للحد ده أو أكثر ⇒ التوصيل مجاني.</span>
+            }
+          </p>
+        </div>
+
+        <!-- 4) نسبة عمولة المنصة من التوصيل -->
+        <div class="ui-field">
+          <label class="ui-label" for="commission">نسبة عمولة المنصة من التوصيل</label>
+          <div class="input-affix">
+            <input
+              id="commission"
+              type="number"
+              class="ui-input"
+              formControlName="freelanceCommissionPercent"
+              inputmode="decimal"
+              min="0"
+              max="100"
+              step="0.5"
+              placeholder="10"
+              [attr.aria-invalid]="invalid('freelanceCommissionPercent')"
+            />
+            <span class="affix">%</span>
+          </div>
+          <p class="field-err">
+            @if (invalid('freelanceCommissionPercent')) {
+              النسبة لازم تكون بين 0 و 100
+            }
+          </p>
+        </div>
+      </div>
+
+      <!-- معادلة التسعير (توضيح) -->
+      <div class="formula">
+        <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+        <div>
+          <p class="formula-line">
+            سعر التوصيل = <strong>الأساسي + (سعر الكيلو × المسافة)</strong>،
+            ويبقى <strong>مجاني</strong> لو إجمالي الطلب وصل لحد التوصيل المجاني.
+          </p>
+          <p class="formula-eg ui-muted">
+            مثال: طلب مسافته {{ previewExample().km }} كم ⇒ توصيل تقديري
+            {{ previewExample().total }} جنيه قبل خصم العمولة.
+          </p>
+        </div>
+      </div>
+
+      <div class="ui-card__footer actions">
+        @if (dirty()) {
+          <button type="button" class="ui-btn ui-btn--ghost" [disabled]="saving()" (click)="reset()">
+            تراجع
+          </button>
+        }
+        <button type="submit" class="ui-btn ui-btn--primary" [disabled]="saving() || !dirty()">
+          @if (saving()) {
+            <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> جاري الحفظ…
+          } @else {
+            <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> حفظ الإعدادات
+          }
+        </button>
+      </div>
+    </form>
+  }
+</div>
